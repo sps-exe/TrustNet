@@ -74,7 +74,7 @@ It does not compare pull request *text* across GitHub; that detector still runs 
 | Reworded spam (`ablation`) | 12 of 12 found with the model on, 0 found with it off; 0 of 30 ordinary PRs flagged |
 | Attack lab (`lab`) | 4 of 5 attacks defended; the 5th (a compromised trusted project) is a failing control, reported as such |
 | Newcomers | No history means PROVISIONAL (human review), never HOLD |
-| Tests | 239 pass in CI (1 more needs Ollama) |
+| Tests | 237 pass in CI (1 more needs Ollama) |
 
 All figures come from synthetic data. They are regression results, not evidence of general attack resistance.
 
@@ -356,7 +356,7 @@ defeats the defense: a project the viewer trusts directly that turns malicious.
 ## Testing
 
 ```bash
-pytest -q          # 239 tests, no Ollama or internet needed
+pytest -q          # 237 tests, no Ollama or internet needed
 ```
 
 CI runs the same command on every pull request (Python 3.11). Tests cover the trust formulas and every decision
@@ -421,7 +421,7 @@ trustnet/             Python package
   github.py           the check on real repositories and pull request comments
   cli.py, __main__.py command-line interface (python -m trustnet)
 policy.json           every numeric threshold, with a hash printed in outputs
-tests/                239 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
+tests/                237 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
                       fanout, lab, simulate, report, CLI, and four hand-made fixture networks
 docs/
   PLAN.md             build plan, data contract, decision log
