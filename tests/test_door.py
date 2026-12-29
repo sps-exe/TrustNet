@@ -13,6 +13,7 @@ def test_every_stamp_on_the_desk_is_the_engines_own_decision():
     for case in desk['cases']:
         for viewer, shown in case['by'].items():
             assert shown['stamp'] == door.STAMPS[evaluate_pr(net, viewer, prs[case['pr']], found).decision]
+            assert shown['means'] == door.MEANS[shown['stamp']]
     assert desk['cases'][1]['author'].startswith('newcomer-')
 
 

@@ -29,6 +29,8 @@ def test_report_shows_real_run_pipeline_repositories_and_cases(tmp_path):
         assert topic in html
     assert 'repo-trigger' in html
     assert 'role="listbox"' in html
+    assert 'id="record-empty"' in html
+    assert "content:'\u25b8'" in html
     assert 'Trust nodes without PRs' in html
     assert 'pr-001' in html
     assert 'Inspect linked PRs and accounts' in html

@@ -12,6 +12,8 @@ from .trust import evaluate_pr, naive_score, project_trust
 
 STAMPS = {'ACCEPT': 'LET IN', 'PROVISIONAL': 'WAIT', 'HOLD': 'STOP'}
 FAKES = 30  # the most fake accounts the "attack it" slider can send
+MEANS = {'LET IN': 'Their work can go ahead.', 'WAIT': 'A person checks their work first.',
+         'STOP': 'Their work is held back for now.'}
 
 
 def _newcomer(net, pr):
@@ -110,7 +112,7 @@ def data(net, viewer, campaigns):
             decision = evaluate_pr(net, v, pr, campaigns)
             heard = [p for p in vouching + denouncing if trust[v][p][0] > 0]
             per_viewer[v] = {
-                'stamp': STAMPS[decision.decision], 'kind': decision.decision.lower(),
+                'stamp': STAMPS[decision.decision], 'means': MEANS[STAMPS[decision.decision]], 'kind': decision.decision.lower(),
                 'why': _why(decision, v, [p for p in vouching if p in heard], [p for p in denouncing if p in heard],
                             (lambda n: f'{n} project' if n == 1 else f'{n} projects')(
                                 sum(p not in heard for p in denouncing)) if any(p not in heard for p in denouncing) else ''),
@@ -149,35 +151,41 @@ def section(net, viewer, campaigns):
                       f'{escape(name)} ({escape(p)})</option>' for p, name in desk['names'].items())
     return f'''<section id="door" aria-labelledby="door-title">
 <div class="door-head"><h1 id="door-title">Who's at the door?</h1>
-<p>Someone sends your project some work. Should you let them in? Pick a visitor.</p></div>
+<p>Someone sends your project some work. Should you let them in?</p></div>
+<p class="step"><b>1</b> Pick a visitor</p>
 <div class="cases" role="group" aria-label="Pick a visitor">{cases}</div>
 <div class="desk">
-<figure class="map"><svg id="map" viewBox="0 0 640 640" role="img" aria-labelledby="map-note"></svg>
-<figcaption id="map-note"><span class="key you">your project</span><span class="key good">speaks for them</span><span class="key bad">speaks against</span><span class="key unheard">you don't listen to them</span></figcaption></figure>
+<figure class="map"><p id="map-say" aria-live="polite"></p>
+<svg id="map" viewBox="-18 -18 676 676" role="img" aria-labelledby="map-note"></svg>
+<figcaption id="map-note"><span class="key you">your project</span><span class="key good">speaks for them</span><span class="key bad">speaks against</span><span class="key unheard">you don't listen to them</span><span>Every dot is a project. Tap one to be it.</span></figcaption></figure>
 <div class="passport">
-<label class="as">You are the maintainer of <select id="viewer">{viewers}</select></label>
+<label class="as"><span class="step"><b>2</b> Pick your project</span>You are the maintainer of <select id="viewer">{viewers}</select></label>
 <p class="who"><strong id="v-author"></strong> <span id="v-title"></span></p>
 <p id="v-stamp" class="stamp" aria-live="polite"></p>
+<p id="v-means" class="means"></p>
 <p id="v-why" class="why"></p>
 <details><summary>Show the exact reasons</summary><ul id="v-reasons"></ul></details>
-<p class="tip">Now change the project above. The same person can get a different stamp, because every project decides for itself.</p>
+<p id="v-change" class="tip" aria-live="polite">Now change the project above. The same person can get a different stamp, because every project decides for itself.</p>
 </div></div>
-<div class="attack"><h2>Try to cheat it</h2>
+<div class="attack"><p class="step"><b>3</b> Play the villain</p><h2>Try to cheat it</h2>
 <p id="a-text">Make fake accounts and have them all gang up on this visitor.</p>
 <label for="fakes">Fake accounts: <output id="a-count">0</output></label><input id="fakes" type="range" min="0" max="{FAKES}" value="0">
-<div class="versus"><div><h3>A simple vote counter says</h3><p id="a-naive" class="mini"></p></div>
-<div><h3>TrustNet says</h3><p id="a-trust" class="mini"></p></div></div>
+<button type="button" id="a-send" class="case">Send all {FAKES} fakes</button>
+<div id="a-bots" class="bots" aria-hidden="true">{'<i>&#x1F916;</i>' * FAKES}</div>
+<div class="versus"><div><h3>A simple vote counter says</h3><small>Counts every account the same.</small><p id="a-naive" class="mini"></p></div>
+<div><h3>TrustNet says</h3><small>Only listens to projects you trust.</small><p id="a-trust" class="mini"></p></div></div>
 <p id="a-verdict" class="why" aria-live="polite"></p></div>
 {_REPLAY if desk['replay'] else ''}
 <script type="application/json" id="door-data">{payload}</script>
 <script>{_JS}</script></section>'''
 
 
-_REPLAY = '''<div class="replay"><h2>Watch a spam attack get caught</h2>
+_REPLAY = '''<div class="replay"><p class="step"><b>4</b> Watch</p><h2>Watch a spam attack get caught</h2>
 <p>Each box is one project. Alone, a project sees only one or two normal-looking requests. Together they show the pattern.</p>
 <button type="button" id="r-play" class="case">Play the attack</button>
 <p class="meter"><strong id="r-count">0</strong> requests in <strong id="r-mins">0</strong> minutes <span id="r-caught" class="stamp hold" hidden>CAUGHT</span></p>
-<div id="r-grid" class="grid"></div><p id="r-last" class="last" aria-live="polite"></p></div>'''
+<p id="r-last" class="last" aria-live="polite">Press Play. A box turns yellow when a request arrives, and red once the attack is caught.</p>
+<div id="r-grid" class="grid"></div></div>'''
 
 _JS = r'''
 (() => {
@@ -199,8 +207,9 @@ for (const id of Object.keys(D.names)) {
   const g = make('g', {class: 'node'}, svg);
   make('circle', {r: 13}, g);
   make('text', {y: 4}, g).textContent = id.replace(/^proj-/, '').replace(/^fake-(.).*?-/, '$1');
+  make('text', {class: 'name'}, g);
   make('title', {}, g).textContent = D.names[id] + ' (' + id + ')';
-  g.addEventListener('click', () => { viewer.value = id; show(); });
+  g.addEventListener('click', () => { viewer.value = id; switched(); });
   nodes[id] = g;
 }
 let current = 0;
@@ -219,7 +228,11 @@ function show() {
     g.style.transform = `translate(${at[id][0]}px, ${at[id][1]}px)`;
     const tone = id === v ? 'you' : r.good.includes(id) ? 'good' : r.bad.includes(id) ? 'bad' : r.unheard.includes(id) ? 'unheard' : '';
     g.setAttribute('class', 'node ' + tone);
+    const name = g.querySelector('.name');
+    name.textContent = id === v ? 'YOU' : D.names[id];
+    name.setAttribute('y', id === v ? 42 : 34);
   }
+  document.getElementById('map-say').textContent = say(r, v);
   links.replaceChildren();
   for (const path of r.paths) {
     const tone = r.bad.includes(path[path.length - 1]) ? 'bad' : 'good';
@@ -232,6 +245,8 @@ function show() {
   void stamp.offsetWidth;  // restart the stamp animation
   stamp.className = 'stamp land ' + r.kind;
   stamp.textContent = r.stamp;
+  shown = r.stamp;
+  document.getElementById('v-means').textContent = r.means;
   document.getElementById('v-why').textContent = r.why;
   document.getElementById('v-reasons').replaceChildren(...r.reasons.map(text => {
     const li = document.createElement('li');
@@ -240,7 +255,25 @@ function show() {
   }));
   attack();
 }
-const fakes = document.getElementById('fakes');
+function say(r, v) {
+  const n = k => k === 1 ? '1 project' : k + ' projects';
+  const good = r.good.filter(id => id !== v).length, bad = r.bad.filter(id => id !== v).length, out = [];
+  if (r.good.includes(v)) out.push('You already said they are good.');
+  if (r.bad.includes(v)) out.push('You already reported them.');
+  if (good) out.push('Green: ' + n(good) + ' you trust said good things.');
+  if (bad) out.push('Red: ' + n(bad) + ' you trust reported them.');
+  if (r.unheard.length) out.push('Dashed: ' + n(r.unheard.length) + ' spoke, but you do not know them, so it does not count.');
+  return out.join(' ') || 'No project has said anything about them.';
+}
+let shown = '';
+function switched() {
+  const before = shown;
+  show();
+  document.getElementById('v-change').textContent = 'You are now ' + D.names[viewer.value] + '. '
+    + (before === shown ? 'Same stamp: ' + shown + '.' : 'The stamp changed from ' + before + ' to ' + shown + '!');
+}
+const fakes = document.getElementById('fakes'), send = document.getElementById('a-send');
+send.addEventListener('click', () => { fakes.value = +fakes.value === +fakes.max ? 0 : fakes.max; attack(); });
 function mini(id, word) {
   const el = document.getElementById(id);
   el.textContent = word;
@@ -252,6 +285,8 @@ function attack() {
   const naive = score > 0 ? 'LET IN' : score < 0 ? 'STOP' : 'WAIT';
   const ours = k ? r.under : r.stamp;
   document.getElementById('a-count').textContent = k;
+  send.textContent = k === +fakes.max ? 'Take the fakes away' : 'Send all ' + fakes.max + ' fakes';
+  document.querySelectorAll('#a-bots i').forEach((bot, i) => bot.classList.toggle('on', i < k));
   document.getElementById('a-text').textContent = r.praise
     ? 'Make fake accounts and have them all praise this visitor, to sneak them in.'
     : 'Make fake accounts and have them all accuse this visitor, to get them blocked.';
@@ -263,17 +298,18 @@ function attack() {
     : 'TrustNet ignores the fakes. Add more and see when the vote counter gives in.';
   svg.querySelectorAll('.ghost').forEach(node => node.remove());
   for (let i = 0; i < k; i++) {
-    const angle = i * 2.39996, radius = 300 + (i % 3) * 7;
+    const angle = i * 2.39996, radius = 316 + (i % 3) * 7;
     make('circle', {cx: C + radius * Math.cos(angle), cy: C + radius * Math.sin(angle), r: 6, class: 'ghost'}, svg);
   }
 }
 fakes.addEventListener('input', attack);
 document.querySelectorAll('.case[data-case]').forEach(button => button.addEventListener('click', () => {
   current = +button.dataset.case;
+  document.getElementById('v-change').textContent = 'Now change the project above. The same person can get a different stamp, because every project decides for itself.';
   document.querySelectorAll('.case[data-case]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
   show();
 }));
-viewer.addEventListener('change', show);
+viewer.addEventListener('change', switched);
 show();
 if (D.replay) {
   const R = D.replay, grid = document.getElementById('r-grid'), play = document.getElementById('r-play');
@@ -294,6 +330,7 @@ if (D.replay) {
   };
   play.addEventListener('click', () => {
     reset();
+    play.textContent = 'Start over';
     let i = 0;
     const step = () => {
       const pr = R.prs[i++], tile = tiles[pr.project];
@@ -301,7 +338,8 @@ if (D.replay) {
       tile.lastChild.textContent = +tile.lastChild.textContent + 1;
       document.getElementById('r-count').textContent = i;
       document.getElementById('r-mins').textContent = pr.minute;
-      document.getElementById('r-last').textContent = pr.author + ': \u201c' + pr.title + '\u201d';
+      document.getElementById('r-last').textContent = i < R.caught ? pr.author + ': \u201c' + pr.title + '\u201d'
+        : 'Caught! The same work kept arriving from brand-new accounts.';
       if (i === R.caught) {
         grid.classList.add('caught');
         const stamp = document.getElementById('r-caught');
@@ -323,20 +361,23 @@ if (D.replay) {
 '''
 
 CSS = '''
-#door{margin-top:0}.door-head h1{font-size:clamp(40px,8vw,84px);line-height:1;letter-spacing:-2px;font-weight:900}
-.door-head p{font-size:19px;margin:10px 0 18px}
+#door{margin-top:0}.door-head h1{font-size:clamp(38px,6vw,68px);line-height:1;letter-spacing:-2px;font-weight:900}
+.door-head p{font-size:19px;margin:6px 0 10px}
+.step{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:850;font-size:15px}.step b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--red);color:#fff}
 .cases{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .case{display:flex;align-items:center;gap:8px;padding:12px 18px;border:3px solid var(--ink);border-radius:999px;background:var(--surface);color:var(--ink);font-weight:750;font-size:15px;cursor:pointer;box-shadow:4px 4px 0 var(--ink)}
 .case span{font-size:22px}.case[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none;transform:translate(4px,4px)}
 .desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
 .map{margin:0;background:#10233f;border:3px solid var(--ink);border-radius:20px;padding:10px;box-shadow:8px 8px 0 var(--ink)}
-#map{width:100%;height:min(640px,70vh);max-height:none;display:block}
+#map{width:100%;height:clamp(400px,100vh - 490px,640px);max-height:none;display:block}
+#map-say{min-height:3em;margin:4px 8px;color:#fff;font-weight:700;font-size:15px}
+#map .node text.name{display:none;font-size:17px;paint-order:stroke;stroke:#10233f;stroke-width:4px}#map .node.you text.name,#map .node.good text.name,#map .node.bad text.name{display:block;fill:#fff}
 #map .ring{fill:none;stroke:#ffffff26;stroke-width:1.5;stroke-dasharray:3 7}
-#map .ring-label{fill:#9fb4d8;font:11px system-ui,sans-serif}
+#map .ring-label{fill:#b9cbea;font:15px system-ui,sans-serif}
 #map .node{cursor:pointer;transition:transform .8s cubic-bezier(.34,1.4,.5,1)}
 #map .node circle{fill:#2b4468;stroke:#7b93bb;stroke-width:1.5;transition:fill .3s,r .3s}
-#map .node text{fill:#fff;font:700 9px system-ui,sans-serif;pointer-events:none}
-#map .node.you circle{fill:#ffd23f;stroke:#fff;stroke-width:3;r:24px}#map .node.you text{fill:#111;font-size:13px}
+#map .node text{fill:#fff;font:700 11px system-ui,sans-serif;pointer-events:none}
+#map .node.you circle{fill:#ffd23f;stroke:#fff;stroke-width:3;r:24px}#map .node.you text{fill:#111;font-size:15px}
 #map .node.good circle{fill:#19b36b;stroke:#fff;r:17px}#map .node.bad circle{fill:#e5383b;stroke:#fff;r:17px}
 #map .node.unheard circle{fill:#4a1c2e;stroke:#ff8a8d;stroke-width:2.5;stroke-dasharray:3 3;r:16px}
 #map .trail{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:draw .9s .45s ease-out both}
@@ -347,8 +388,9 @@ CSS = '''
 .key.you::before{background:#ffd23f}.key.good::before{background:#19b36b}.key.bad::before{background:#e5383b}.key.unheard::before{border:1.5px dashed #ff8a8d;width:8px;height:8px}
 .passport{background:var(--surface);border:3px solid var(--ink);border-radius:20px;padding:22px;box-shadow:8px 8px 0 var(--ink)}
 .as{display:block;font-weight:700}.as select{display:block;width:100%;margin-top:6px;padding:11px;border:2px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink)}
-.who{margin:18px 0 6px;font-size:14px;overflow-wrap:anywhere}.who strong{display:block;font-size:24px}
-.stamp{width:max-content;max-width:100%;margin:16px auto;padding:6px 28px;border:7px double currentColor;border-radius:14px;font:900 clamp(40px,6vw,60px)/1.15 system-ui,sans-serif;letter-spacing:3px;transform:rotate(-7deg)}
+.as .step{margin-bottom:10px}.means{margin:0;text-align:center;font-size:15px;color:var(--muted)}.why{margin:10px 0}
+.who{margin:14px 0 4px;font-size:14px;overflow-wrap:anywhere}.who strong{display:block;font-size:24px}
+.stamp{width:max-content;max-width:100%;margin:12px auto;padding:6px 28px;border:7px double currentColor;border-radius:14px;font:900 clamp(40px,6vw,60px)/1.15 system-ui,sans-serif;letter-spacing:3px;transform:rotate(-7deg)}
 .stamp.accept{color:var(--accept)}.stamp.provisional{color:var(--amber)}.stamp.hold{color:var(--red)}
 .stamp.land{animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stamp{from{opacity:0;transform:scale(2.6) rotate(9deg)}to{opacity:1;transform:scale(1) rotate(-7deg)}}
@@ -364,6 +406,9 @@ CSS = '''
 .versus>div{border:2px dashed var(--line);border-radius:14px;padding:12px}
 .mini{font-weight:900;font-size:clamp(28px,5vw,48px);margin:6px 0}
 .mini.accept{color:var(--accept)}.mini.provisional{color:var(--amber)}.mini.hold{color:var(--red)}
+.bots{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;margin-top:12px;text-align:center;font-style:normal;font-size:clamp(13px,2.4vw,24px)}.bots i{font-style:normal;opacity:.15;filter:grayscale(1)}.bots i.on{opacity:1;filter:none;animation:pop .35s ease-out}
+.versus small{color:var(--muted)}
+.replay :focus-visible,.map :focus-visible{outline-color:#ffd23f}
 #map .ghost{fill:#ff6b6e;animation:ghost .5s ease-out both;transform-box:fill-box;transform-origin:center}
 @keyframes ghost{from{opacity:0;transform:scale(4)}to{opacity:.85;transform:scale(1)}}
 .replay .case{color:var(--ink);box-shadow:4px 4px 0 #ffd23f}
@@ -375,9 +420,9 @@ CSS = '''
 .grid .hit{background:#ffd23f;color:#111;border-color:#ffd23f;animation:pop .35s ease-out}
 .grid.caught .hit{background:#e5383b;border-color:#fff;color:#fff}
 @keyframes pop{50%{transform:scale(1.12)}}
-.last{min-height:2.6em;color:#c9d8f5;overflow-wrap:anywhere}
+.last{min-height:3em;margin-top:0;color:#fff;font-size:16px;font-weight:650;overflow-wrap:anywhere}
 .proof{margin-top:60px;border-top:3px solid var(--ink);padding-top:26px}
-@media(max-width:900px){.desk{grid-template-columns:1fr}#map{height:auto}}
-@media(max-width:560px){.versus{grid-template-columns:1fr}.attack,.replay{padding:14px}.cases{display:grid;grid-template-columns:1fr 1fr}.case{padding:10px;font-size:13px}}
-@media(prefers-reduced-motion:reduce){#map .node{transition:none}#map .trail,.stamp.land,#map .ghost,.grid .hit{animation:none}}
+@media(max-width:900px){.desk{grid-template-columns:1fr}.passport{order:-1}#map{height:auto}}
+@media(max-width:560px){.versus{grid-template-columns:1fr}.attack,.replay{padding:14px}.cases{display:grid;grid-template-columns:1fr 1fr}.cases .case{padding:10px;font-size:13px}.cases .case:last-child:nth-child(odd){grid-column:span 2;justify-content:center}.grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:5px}.grid div{padding:6px;font-size:10px}#map .node text{font-size:15px}#map .node.you text{font-size:18px}#map .node text.name{font-size:23px}#map .ring-label{font-size:21px}}
+@media(prefers-reduced-motion:reduce){#map .node{transition:none}#map .trail,.stamp.land,#map .ghost,.grid .hit,.bots i.on{animation:none}}
 '''
