@@ -56,6 +56,24 @@ def test_a_broken_friend_file_is_skipped_and_a_missing_home_file_is_an_error():
         github.judge(Fake({'me/tool': HOME}), 'me/tool', 'bad name!', now=NOW)
 
 
+def test_a_timer_run_comments_only_on_pull_requests_without_a_comment(tmp_path, monkeypatch):
+    class Timer(Fake):
+        def get(self, path, raw=False, **params):
+            if path == '/repos/me/tool/pulls':
+                return [{'number': n, 'user': {'login': 'asha'}} for n in (1, 2)]
+            if path.endswith('/comments'):
+                return [{'id': 3, 'body': github.MARKER, 'user': {'type': 'Bot'}}] if '/1/' in path else []
+            return super().get(path, raw, **params)
+
+    event = tmp_path / 'event.json'
+    event.write_text('{"schedule": "x"}')
+    monkeypatch.setenv('GITHUB_EVENT_PATH', str(event))
+    monkeypatch.setenv('GITHUB_REPOSITORY', 'me/tool')
+    client = Timer({'me/tool': HOME, 'friend/app': FRIEND})
+    github.run_action(client)
+    assert [(m, p) for m, p, _ in client.sent] == [('POST', '/repos/me/tool/issues/2/comments')]
+
+
 def test_the_comment_is_updated_instead_of_repeated(tmp_path, monkeypatch):
     event = tmp_path / 'event.json'
     event.write_text(json.dumps({'pull_request': {'number': 7, 'user': {'login': 'asha'}}}))

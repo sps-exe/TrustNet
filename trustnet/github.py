@@ -160,30 +160,49 @@ def comment(decision, notes, projects):
     return '\n'.join(lines)
 
 
-def post(client, repo, number, body):
-    """Create the TrustNet comment, or update the one already there."""
-    path = f'/repos/{repo}/issues/{number}/comments'
+def existing_comment(client, repo, number):
+    """The id of the TrustNet comment on this pull request, or None."""
     for page in range(1, 11):
-        found = client.get(path, per_page=100, page=page) or []
+        found = client.get(f'/repos/{repo}/issues/{number}/comments', per_page=100, page=page) or []
         for old in found:
             if (old.get('body') or '').startswith(MARKER) and (old.get('user') or {}).get('type') == 'Bot':
-                return client.send('PATCH', f'/repos/{repo}/issues/comments/{old["id"]}', {'body': body})
+                return old['id']
         if len(found) < 100:
-            break
-    client.send('POST', path, {'body': body})
+            return None
+
+
+def post(client, repo, number, body):
+    """Create the TrustNet comment, or update the one already there."""
+    old = existing_comment(client, repo, number)
+    if old:
+        return client.send('PATCH', f'/repos/{repo}/issues/comments/{old}', {'body': body})
+    client.send('POST', f'/repos/{repo}/issues/{number}/comments', {'body': body})
+
+
+def check_pull(client, repo, pull):
+    decision, notes, projects = judge(client, repo, pull['user']['login'])
+    body = comment(decision, notes, projects)
+    print(body)      # first, so the verdict is in the log even if commenting is not allowed
+    post(client, repo, int(pull['number']), body)
 
 
 def run_action(client=None):
-    """Entry point inside GitHub Actions."""
+    """Entry point inside GitHub Actions.
+
+    A pull request event judges that pull request. A timer or manual run judges every open pull request
+    that has no TrustNet comment yet (newest 30), which needs no special permission for forks.
+    """
     path, repo = os.environ.get('GITHUB_EVENT_PATH'), os.environ.get('GITHUB_REPOSITORY')
     if not path or not repo:
         raise ValueError('`action` only runs inside GitHub Actions; try `check --repo OWNER/NAME --author USER`')
     with open(path, encoding='utf-8') as handle:
         pull = json.load(handle).get('pull_request')
-    if not pull:
-        raise ValueError('this workflow must be triggered by a pull request event')
     client = client or Client(os.environ.get('GITHUB_TOKEN'))
-    decision, notes, projects = judge(client, repo, pull['user']['login'])
-    body = comment(decision, notes, projects)
-    print(body)      # first, so the verdict is in the log even if commenting is not allowed
-    post(client, repo, int(pull['number']), body)
+    if pull:
+        return check_pull(client, repo, pull)
+    waiting = [p for p in client.get(f'/repos/{repo}/pulls', state='open', sort='created', direction='desc',
+                                     per_page=30) or []
+               if not existing_comment(client, repo, p['number'])]
+    print(f'{len(waiting)} pull request(s) to check')
+    for pull in waiting:
+        check_pull(client, repo, pull)

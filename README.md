@@ -39,10 +39,15 @@ No server, no database, no sign-up. It takes two files:
    ([example](examples/github/.trustnet.json)).
 2. `.github/workflows/trustnet.yml` ([copy this one](examples/github/trustnet.yml)).
 
-When someone opens a pull request, TrustNet comments **LET IN**, **WAIT** or **STOP** with the reasons.
+Every 15 minutes or so (or when you press **Run workflow** in the Actions tab), TrustNet checks new pull
+requests and comments **LET IN**, **WAIT** or **STOP** with the reasons.
 It reads the trust files of the repositories you list (and theirs, up to 3 steps), checks how old the
 account is, and raises the alarm if a new account has opened pull requests in 5 or more repositories
 within 6 hours. It never runs the pull request's code.
+
+Want the comment within a minute? Change `on:` to `pull_request_target: {types: [opened, reopened]}`.
+GitHub blocks that trigger on public repositories until you allow it in **Settings > Actions > Policies**
+([why](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
 
 Try it from a terminal (the repository needs a `.trustnet.json`):
 
