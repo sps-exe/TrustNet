@@ -1,0 +1,13 @@
+# Copy to .github/workflows/trustnet.yml in your repository.
+name: TrustNet
+on:
+  pull_request_target:        # lets it comment on pull requests from forks; no code from the PR is run
+    types: [opened, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: sps-exe/TrustNet@main

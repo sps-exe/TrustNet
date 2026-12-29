@@ -1,0 +1,5 @@
+{
+  "trusts": [],
+  "vouches": [{"handle": "sps-exe", "date": "2026-12-30", "evidence_url": "https://github.com/sps-exe/TrustNet/commits/main"}],
+  "denounces": []
+}
