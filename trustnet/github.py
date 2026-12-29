@@ -125,8 +125,10 @@ def judge(client, repo, author, now=None):
     projects, notes = load_trust(client, repo, int(policy['trust']['max_hops']))
     handle = author.lower()
     account = client.get(f'/users/{author}')
+    if account is None:
+        raise ValueError(f'GitHub has no user called {author!r}')
     net = Network(projects=projects)
-    if account and account.get('created_at'):
+    if account.get('created_at'):
         net.accounts[handle] = Account(handle=handle, created_at=account['created_at'])
         notes.append(f'the account is {(now - parse_time(account["created_at"])).days} days old')
     flagged = False
@@ -135,7 +137,8 @@ def judge(client, repo, author, now=None):
         settings, digest = campaign_policy()
         flagged = any(c.flagged for c in detect_fanout(net, settings, digest))
         repos = len({pr.project for pr in net.prs})
-        notes.append(f'{len(net.prs)} pull requests in {repos} repositories in the last two days')
+        more = ' or more' if len(net.prs) == 100 else ''      # one page of search results
+        notes.append(f'{len(net.prs)}{more} pull requests in {repos} repositories in the last two days')
     except requests.RequestException as exc:
         notes.append('recent pull requests could not be checked')
         print(exc, file=sys.stderr)
@@ -154,7 +157,10 @@ def comment(decision, notes, projects):
     who = decision.author if decision.author.endswith('[bot]') else f'@{decision.author}'
     lines = [MARKER, f'### {colour} TrustNet: {word}', '', f'**{who}**: {meaning}', '',
              '<details><summary>Why</summary>', '']
-    lines += [f'- {text}' for text in decision.reasons + decision.ignored + decision.next_steps + notes]
+    # "a project me/tool trusts, for example me/tool" reads oddly when the only option is yourself.
+    steps = [f'to reach ACCEPT: add a vouch for {decision.author} to {decision.viewer}\'s `{FILE}`'
+             if step.endswith(f'for example {decision.viewer} (1.00)') else step for step in decision.next_steps]
+    lines += [f'- {text}' for text in decision.reasons + decision.ignored + steps + notes]
     lines += ['', f'Trust files read: {len(projects)}. Belief {decision.belief:.2f}, '
                   f'disbelief {decision.disbelief:.2f}.', '</details>']
     return '\n'.join(lines)
@@ -189,8 +195,9 @@ def check_pull(client, repo, pull):
 def run_action(client=None):
     """Entry point inside GitHub Actions.
 
-    A pull request event judges that pull request. A timer or manual run judges every open pull request
-    that has no TrustNet comment yet (newest 30), which needs no special permission for forks.
+    A pull request event judges that pull request. A timer run judges every open pull request that has no
+    TrustNet comment yet (newest 30), which needs no special permission for forks. A manual run judges all
+    of them again, so a new vouch or report shows up.
     """
     path, repo = os.environ.get('GITHUB_EVENT_PATH'), os.environ.get('GITHUB_REPOSITORY')
     if not path or not repo:
@@ -199,10 +206,25 @@ def run_action(client=None):
         pull = json.load(handle).get('pull_request')
     client = client or Client(os.environ.get('GITHUB_TOKEN'))
     if pull:
-        return check_pull(client, repo, pull)
+        try:
+            return check_pull(client, repo, pull)
+        except requests.HTTPError as exc:
+            if getattr(exc.response, 'status_code', None) != 403:
+                raise
+            # A pull request from a fork gets a read-only token. The timer run comments on it instead.
+            print('not allowed to comment from this event; the next timer run will', file=sys.stderr)
+            return None
+    again = os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch'
     waiting = [p for p in client.get(f'/repos/{repo}/pulls', state='open', sort='created', direction='desc',
                                      per_page=30) or []
-               if not existing_comment(client, repo, p['number'])]
+               if again or not existing_comment(client, repo, p['number'])]
     print(f'{len(waiting)} pull request(s) to check')
+    failed = []
     for pull in waiting:
-        check_pull(client, repo, pull)
+        try:        # one bad pull request must not stop the others from being checked
+            check_pull(client, repo, pull)
+        except (ValueError, requests.RequestException) as exc:
+            print(f'#{pull["number"]}: {exc}', file=sys.stderr)
+            failed.append(f'#{pull["number"]}')
+    if failed:
+        raise ValueError(f'could not check {", ".join(failed)}')

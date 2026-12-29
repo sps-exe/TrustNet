@@ -37,13 +37,19 @@ No server, no database, no sign-up. It takes two files:
    ([example](examples/github/.trustnet.json)).
 2. `.github/workflows/trustnet.yml` ([copy this one](examples/github/trustnet.yml)).
 
-Every 15 minutes or so (or when you press **Run workflow** in the Actions tab), TrustNet checks new pull
-requests and comments **Approve**, **Review** or **Block** with the reasons.
+When the bot checks:
+
+| You do this | TrustNet does this |
+|---|---|
+| Open a pull request from a branch of your own repository | comments within about a minute |
+| Get a pull request from a fork | comments on the next timer run (every 15 minutes is asked for; GitHub often runs timers much later) |
+| Press **Run workflow** in the Actions tab | checks every open pull request again, so new vouches and reports show up |
+
 It reads the trust files of the repositories you list (and theirs, up to 3 steps), checks how old the
 account is, and raises the alarm if a new account has opened pull requests in 5 or more repositories
 within 6 hours. It never runs the pull request's code.
 
-Want the comment within a minute? Change `on:` to `pull_request_target: {types: [opened, reopened]}`.
+Want fork pull requests answered at once too? Change the `pull_request` trigger to `pull_request_target`.
 GitHub blocks that trigger on public repositories until you allow it in **Settings > Actions > Policies**
 ([why](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target)).
 
@@ -68,7 +74,7 @@ It does not compare pull request *text* across GitHub; that detector still runs 
 | Reworded spam (`ablation`) | 12 of 12 found with the model on, 0 found with it off; 0 of 30 ordinary PRs flagged |
 | Attack lab (`lab`) | 4 of 5 attacks defended; the 5th (a compromised trusted project) is a failing control, reported as such |
 | Newcomers | No history means PROVISIONAL (human review), never HOLD |
-| Tests | 221 pass in CI (1 more needs Ollama); every command in this README is exercised |
+| Tests | 239 pass in CI (1 more needs Ollama) |
 
 All figures come from synthetic data. They are regression results, not evidence of general attack resistance.
 
@@ -177,7 +183,7 @@ python -m trustnet fanout
 # 4. Run the adversarial lab (naive vs defended comparison)
 python -m trustnet lab
 
-# 5. Write a self-contained HTML report (report.html)
+# 5. Write the picture story and the full report as one HTML file (report.html)
 python -m trustnet report
 ```
 
@@ -350,7 +356,7 @@ defeats the defense: a project the viewer trusts directly that turns malicious.
 ## Testing
 
 ```bash
-pytest -q          # 221 tests, no Ollama or internet needed
+pytest -q          # 239 tests, no Ollama or internet needed
 ```
 
 CI runs the same command on every pull request (Python 3.11). Tests cover the trust formulas and every decision
@@ -385,8 +391,9 @@ skipped when Ollama is not running. The proof that the real model was used is in
 
 ## Responsible use and AI disclosure
 
-- **Data:** only simulated and hand-made data. TrustNet reads files and never posts comments, issues or labels on real
-  projects. No secrets are stored in the repository.
+- **Data:** the examples use only simulated and hand-made data. On a real repository TrustNet reads public trust files
+  and account facts, and writes one comment per pull request, only where you install it. It never labels, closes or
+  merges anything. No secrets are stored in the repository.
 - **Decisions are triage, not verdicts:** nothing is auto-rejected. HOLD sends a PR to a human; a denounce needs
   evidence to count fully and can expire.
 - **Runtime model:** `nomic-embed-text` (open-weight), run locally through Ollama. It only supplies a similarity score.
@@ -414,7 +421,7 @@ trustnet/             Python package
   github.py           the check on real repositories and pull request comments
   cli.py, __main__.py command-line interface (python -m trustnet)
 policy.json           every numeric threshold, with a hash printed in outputs
-tests/                221 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
+tests/                239 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
                       fanout, lab, simulate, report, CLI, and four hand-made fixture networks
 docs/
   PLAN.md             build plan, data contract, decision log

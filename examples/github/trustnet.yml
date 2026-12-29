@@ -1,7 +1,9 @@
 # Copy to .github/workflows/trustnet.yml in your repository.
 name: TrustNet
 on:
-  schedule:
+  pull_request:                    # comments at once on branches of this repository
+    types: [opened, reopened]
+  schedule:                        # catches pull requests from forks
     - cron: '7,22,37,52 * * * *'   # about every 15 minutes; GitHub may run it late
   workflow_dispatch:               # or press "Run workflow" to check right now
 permissions:

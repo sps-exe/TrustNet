@@ -70,8 +70,14 @@ def test_a_timer_run_comments_only_on_pull_requests_without_a_comment(tmp_path, 
     monkeypatch.setenv('GITHUB_EVENT_PATH', str(event))
     monkeypatch.setenv('GITHUB_REPOSITORY', 'me/tool')
     client = Timer({'me/tool': HOME, 'friend/app': FRIEND})
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'schedule')
     github.run_action(client)
     assert [(m, p) for m, p, _ in client.sent] == [('POST', '/repos/me/tool/issues/2/comments')]
+
+    client.sent.clear()
+    monkeypatch.setenv('GITHUB_EVENT_NAME', 'workflow_dispatch')      # by hand: judge everything again
+    github.run_action(client)
+    assert [m for m, _, _ in client.sent] == ['PATCH', 'POST']
 
 
 def test_the_comment_is_updated_instead_of_repeated(tmp_path, monkeypatch):
@@ -119,3 +125,46 @@ def test_the_old_comment_is_found_past_the_first_page():
     client = Paged({})
     github.post(client, 'me/tool', 7, 'new')
     assert client.sent[0][:2] == ('PATCH', '/repos/me/tool/issues/comments/2')
+
+
+def test_an_unknown_user_is_an_error_not_a_verdict():
+    class Nobody(Fake):
+        def get(self, path, raw=False, **params):
+            return None if path.startswith('/users/') else super().get(path, raw, **params)
+
+    with pytest.raises(ValueError, match='no user called'):
+        github.judge(Nobody({'me/tool': {}}), 'me/tool', 'ghost', now=NOW)
+
+
+def test_one_failing_pull_request_does_not_stop_the_rest(tmp_path, monkeypatch):
+    class Half(Fake):
+        def get(self, path, raw=False, **params):
+            if path == '/repos/me/tool/pulls':
+                return [{'number': 1, 'user': {'login': 'bad name!'}}, {'number': 2, 'user': {'login': 'asha'}}]
+            return [] if path.endswith('/comments') else super().get(path, raw, **params)
+
+    event = tmp_path / 'event.json'
+    event.write_text('{}')
+    monkeypatch.setenv('GITHUB_EVENT_PATH', str(event))
+    monkeypatch.setenv('GITHUB_REPOSITORY', 'me/tool')
+    client = Half({'me/tool': {}})
+    with pytest.raises(ValueError, match='#1'):
+        github.run_action(client)
+    assert [p for _, p, _ in client.sent] == ['/repos/me/tool/issues/2/comments']
+
+
+def test_a_fork_pull_request_event_that_may_not_comment_does_not_fail(tmp_path, monkeypatch):
+    class ReadOnly(Fake):
+        def send(self, method, path, body):
+            raise github.requests.HTTPError(response=type('R', (), {'status_code': 403})())
+
+    event = tmp_path / 'event.json'
+    event.write_text(json.dumps({'pull_request': {'number': 7, 'user': {'login': 'asha'}}}))
+    monkeypatch.setenv('GITHUB_EVENT_PATH', str(event))
+    monkeypatch.setenv('GITHUB_REPOSITORY', 'me/tool')
+    github.run_action(ReadOnly({'me/tool': {}}))
+
+
+def test_a_stranger_is_told_where_to_add_the_vouch():
+    text = github.comment(*github.judge(Fake({'me/tool': {}}), 'me/tool', 'newbie', now=NOW))
+    assert "add a vouch for newbie to me/tool's `.trustnet.json`" in text
