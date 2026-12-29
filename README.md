@@ -33,6 +33,8 @@ then switch which project you are and see the stamp change. Every stamp comes fr
 
 ## Use it on your own repository
 
+This repository runs TrustNet on its own pull requests.
+
 No server, no database, no sign-up. It takes two files:
 
 1. `.trustnet.json` in your repository's root: who you trust, who you vouch for, who you report
