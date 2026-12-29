@@ -10,7 +10,7 @@ their **own point of view** — what to do with a contributor, and detect coordi
 campaigns across projects. A contributor with no history is treated as **unknown**, never
 as distrusted.
 
-![The demo tracing how TrustNet decides about one contributor](docs/desk.png)
+![A visitor at the door: a friend knows them, so the bot says Approve](docs/desk.png)
 
 ## In plain words
 
@@ -21,9 +21,9 @@ Someone sends your project some work. Should you let them in?
 3. TrustNet answers: **Approve**, **Review** (a person takes a look) or **Block**.
 4. Strangers cannot push you around, and a newcomer is never blocked just for being new.
 
-**[See how it works in your browser](https://sps-exe.github.io/TrustNet/)**: watch the engine's five steps for four
-contributors (with the real numbers and source code), how a spam flood is detected, why fake accounts fail, and what
-the bot does on GitHub. It uses a made-up network.
+**[See how it works in your browser](https://sps-exe.github.io/TrustNet/)**: an animated picture story. Your
+project is a house, a new contributor is a visitor, and the bot asks your friends before opening the door. Spam floods,
+fake accounts, the GitHub bot and the real code follow. It uses a made-up network.
 
 ![A spam flood caught across many projects](docs/replay.png)
 

@@ -105,48 +105,6 @@ def _trace(net, viewer, campaigns, pr, decision):
     return steps
 
 
-def _graph(net, viewer, pr, decision):
-    """An SVG of the trust links that matter for this decision."""
-    path = decision.paths[0] if decision.paths else [viewer]
-    bad = decision.decision == 'HOLD' and not decision.in_campaign
-    name = lambda pid: 'Your project' if pid == viewer else net.projects[pid].name
-    others = [t for t in net.projects[viewer].trusts if t.project in net.projects and t.project not in path][:3]
-    step = 440 / max(len(path), 2)
-    at = {pid: (70 + i * step, 180) for i, pid in enumerate(path)}
-    for spot, edge in zip((55, 285, 375), others):
-        at[edge.project] = (70 + step, spot)
-    who = (530, 180)
-    out = []
-
-    def line(a, b, label, tone=''):
-        length = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** .5
-        out.append(f'<path class="edge {tone}" pathLength="1" d="M{a[0]:.0f} {a[1]}L{b[0]:.0f} {b[1]}"/>')
-        if label and length > 90:
-            out.append(f'<text class="w" x="{a[0] + (b[0] - a[0]) * .6:.0f}" y="{a[1] + (b[1] - a[1]) * .6 - 9:.0f}">{escape(label)}</text>')
-
-    for edge in others:
-        line(at[viewer], at[edge.project], f'{edge.weight:.2f}')
-    for a, b in zip(path, path[1:]):
-        line(at[a], at[b], f'trust {_weight(net, a, b):.2f}', 'hot')
-    if decision.paths:
-        line(at[path[-1]], who, 'reports' if bad else 'vouches', 'hot bad' if bad else 'hot good')
-
-    def node(spot, label, tone, sub=''):
-        x, y = spot
-        out.append(f'<g class="n {tone}"><circle cx="{x:.0f}" cy="{y}" r="26"/>'
-                   f'<text x="{x:.0f}" y="{y + 46}">{escape(label)}</text>'
-                   + (f'<text class="w" x="{x:.0f}" y="{y + 64}">{escape(sub)}</text>' if sub else '') + '</g>')
-
-    for edge in others:
-        node(at[edge.project], name(edge.project), '')
-    for i, pid in enumerate(path):
-        node(at[pid], name(pid), 'you' if i == 0 else 'hot', pid)
-    tone = {'ACCEPT': 'good', 'HOLD': 'bad', 'PROVISIONAL': 'unknown'}[decision.decision]
-    node(who, '@' + pr.author, tone, 'spam flood' if decision.in_campaign else '' if decision.paths else 'no links')
-    return ('<svg viewBox="0 0 600 440" role="img" aria-label="Trust links behind this decision">'
-            + ''.join(out) + '</svg>')
-
-
 def _flooded(net, author, praise):
     """The same network plus FAKES strangers who all praise (or all accuse) the author."""
     projects = dict(net.projects)
@@ -206,13 +164,54 @@ def evidence(net, campaigns):
             'unlike': float(matrix[i, other]), 'threshold': threshold, 'score': flood.score}
 
 
+def _friends(net, viewer, campaigns, pr, decision):
+    """Up to three projects you trust, and what each really knows about this person."""
+    mine = net.projects[viewer]
+    on_path = [p[1] for p in decision.paths if len(p) > 1]
+    ids = list(dict.fromkeys(on_path + [t.project for t in mine.trusts if t.project in net.projects]))[:3]
+    hit = next((c for c in campaigns if c.flagged and pr.id in c.pr_ids), None)
+    friends = []
+    for pid in ids:
+        friend = net.projects[pid]
+        if hit:
+            seen = any(p.project == pid and p.id in hit.pr_ids for p in net.prs)
+            says = ('too', 'At my door too!') if seen else ('unknown', "I don't know them")
+        elif any(d.handle == pr.author for d in friend.denounces):
+            says = ('no', 'Keep them out')
+        elif any(v.handle == pr.author for v in friend.vouches):
+            says = ('yes', 'I know them')
+        elif pid in on_path and decision.decision == 'ACCEPT':
+            says = ('yes', 'My friend does')
+        else:
+            says = ('unknown', "I don't know them")
+        friends.append({'name': friend.name, 'kind': says[0], 'says': says[1]})
+    return friends
+
+
+def _caption(decision, friends, own):
+    ending = {'ACCEPT': 'You open the door. The bot comments Approve.',
+              'PROVISIONAL': 'The chain stays on. A person should look first. The bot comments Review.',
+              'HOLD': 'The door stays shut. The bot comments Block.'}[decision.decision]
+    if decision.in_campaign:
+        heard = 'The same visitor is knocking on many doors at once.'
+    elif own:
+        heard = 'You wrote this name on your own "do not let in" list.'
+    elif any(f['kind'] == 'yes' for f in friends):
+        heard = 'A friend says they know this person.'
+    else:
+        heard = 'No friend knows enough about them.'
+    return ['Someone new knocks, carrying code.', 'You ask the friends you trust.', heard, ending]
+
+
 def data(net, viewer, campaigns):
     examples = []
     for label, pr, decision in _cases(net, viewer, campaigns):
+        friends = _friends(net, viewer, campaigns, pr, decision)
+        own = not decision.in_campaign and any(d.handle == pr.author for d in net.projects[viewer].denounces)
         examples.append({'label': label, 'author': pr.author, 'pr': pr.id, 'title': pr.title,
                          'verdict': STAMPS[decision.decision], 'kind': decision.decision.lower(),
                          'why': decision.reasons[-1], 'steps': _trace(net, viewer, campaigns, pr, decision),
-                         'graph': _graph(net, viewer, pr, decision)})
+                         'friends': friends, 'own': own, 'captions': _caption(decision, friends, own)})
     cheat = None
     for _, pr, decision in _cases(net, viewer, campaigns)[:1]:
         score = int(naive_score(net, pr.author))
@@ -230,7 +229,7 @@ def _source(function):
 
 
 def _code(label, function):
-    return f'<details class="code"><summary>Read the real code: {label}</summary><pre>{_source(function)}</pre></details>'
+    return f'<details class="code"><summary>Read the code: {label}</summary><pre>{_source(function)}</pre></details>'
 
 
 def _step(number, step):
@@ -240,57 +239,96 @@ def _step(number, step):
                        f'<span>if {escape(when)}</span><b>{then}</b></li>'
                        for i, (when, then) in enumerate(step['rules']))
     return (f'<li class="step"><div class="step-head"><i>{number}</i><strong>{escape(step["title"])}</strong>'
-            f'<code>{escape(step["fn"])} <small>{step["file"]}</small></code></div>'
+            f'<code>{escape(step["fn"])} in {step["file"]}</code></div>'
             f'<ul class="{"rules" if "rules" in step else "log"}">{body}</ul></li>')
+
+
+def _house(x, y, scale=1.0, cls=''):
+    return (f'<g class="house {cls}" transform="translate({x} {y}) scale({scale})">'
+            '<path class="paper" d="M-48 0V-58L0 -96L48 -58V0Z"/><path d="M-60 -49L0 -97L60 -49"/>'
+            '<path d="M-13 0V-36H13V0"/></g>')
+
+
+def _person(cls, x, y, extra=''):
+    return (f'<g transform="translate({x} {y})"><g class="{cls}"><circle class="paper" cx="0" cy="-92" r="17"/>'
+            f'<path d="M0 -75V-34M0 -34L-20 0M0 -34L20 0M0 -62L30 -52"/>{extra}</g></g>')
+
+
+def _scene(example):
+    """One drawn scene. CSS moves it on as data-step goes from 1 to 4."""
+    xs = (105, 320, 535)
+    marks = {'yes': '✓', 'no': '✕', 'too': '!', 'unknown': '?'}
+    friends = ''
+    for x, friend in zip(xs, example['friends']):
+        friends += (f'<path class="ask" pathLength="1" d="M400 335L{x} 205"/>'
+                    f'<g class="friend">{_house(x, 132, .8)}<text x="{x}" y="160">{escape(friend["name"])}</text></g>'
+                    f'<g class="say {friend["kind"]}"><rect x="{x - 94}" y="172" width="188" height="42" rx="10"/>'
+                    f'<text x="{x}" y="199">{marks[friend["kind"]]}  {escape(friend["says"])}</text></g>')
+    note = ('<g class="own"><rect x="508" y="296" width="120" height="86" rx="6"/>'
+            '<text x="568" y="322">Your list</text><text x="568" y="348">do not let in:</text>'
+            '<text x="568" y="372">this person</text></g>') if example['own'] else ''
+    box = '<rect class="parcel" x="26" y="-66" width="40" height="34" rx="3"/>'
+    return (f'<svg class="scene" viewBox="0 0 640 500" role="img" aria-label="{escape(example["captions"][3])}">'
+            f'<path d="M8 466H632"/>{friends}'
+            '<g class="home"><path class="paper" d="M310 466V350L400 280L490 350V466Z"/><path d="M292 364L400 280L508 364"/>'
+            '<path class="doorway" d="M370 466V378H430V466Z"/><path class="door" d="M370 466V378H430V466Z"/>'
+            '<circle class="knob" cx="418" cy="424" r="4"/><path class="chain" d="M366 420q35 26 68 0"/>'
+            '<text x="400" y="492">Your project</text></g>'
+            f'{note}{_person("visitor", 215, 466, box)}'
+            f'<g class="stamp {example["kind"]}"><rect x="40" y="255" width="190" height="68" rx="12"/>'
+            f'<text x="135" y="302">{example["verdict"]}</text></g>'
+            f'<text class="who" x="185" y="492">@{escape(example["author"])}</text></svg>')
 
 
 def _examples(page):
     tabs = ''.join(f'<button type="button" class="tab" aria-pressed="{str(i == 0).lower()}" data-case="{i}">'
                    f'{escape(e["label"])}</button>' for i, e in enumerate(page['examples']))
-    panels = ''.join(
-        f'''<div class="example" data-panel="{i}"{" hidden" if i else ""}>
-<p class="incoming"><span>New pull request</span> <b>@{escape(e["author"])}</b> “{escape(e["title"])}”</p>
-<div class="trace"><figure>{e["graph"]}<figcaption class="verdict {e["kind"]}"><b>{e["verdict"]}</b><span>{escape(e["why"])}</span></figcaption></figure>
-<ol class="steps">{"".join(_step(n, s) for n, s in enumerate(e["steps"], 1))}</ol></div></div>'''
-        for i, e in enumerate(page['examples']))
-    return f'''<section class="block" id="examples"><h2>Press run, watch it decide</h2>
-<p class="sub">Four different people open a pull request. Each gets the same five steps.</p>
-<div class="tabs" role="group" aria-label="Pick a person">{tabs}<button type="button" id="run" class="primary">Run again</button></div>
-{panels}
-{_code("project_trust()", project_trust)}{_code("evaluate_author()", trust.evaluate_author)}</section>'''
+    panels = ''
+    for i, e in enumerate(page['examples']):
+        dots = ''.join(f'<button type="button" class="dot" data-go="{n}" data-say="{escape(text)}">'
+                       f'<span class="sr">Step {n}: {escape(text)}</span></button>'
+                       for n, text in enumerate(e['captions'], 1))
+        panels += f'''<div class="example" data-panel="{i}" data-step="4"{" hidden" if i else ""}>
+<div class="stage">{_scene(e)}<p class="caption" aria-live="polite">{escape(e["captions"][3])}</p>
+<div class="dots">{dots}</div></div>
+<details class="how"><summary>Show me what the computer did</summary>
+<p>Pull request “{escape(e["title"])}” by @{escape(e["author"])}. Answer: {e["verdict"]}, because {escape(e["why"])}.</p>
+<ol class="steps">{"".join(_step(n, s) for n, s in enumerate(e["steps"], 1))}</ol></details></div>'''
+    return f'''<section class="block" id="examples"><h2>Who is at the door?</h2>
+<p class="sub">Pick a visitor and watch.</p>
+<div class="tabs" role="group" aria-label="Pick a visitor">{tabs}<button type="button" id="run">Play again</button></div>
+{panels}{_code("project_trust()", project_trust)}{_code("evaluate_author()", trust.evaluate_author)}</section>'''
 
 
 def _spam(page):
     if not page['replay']:
         return ''
     ev, need = page['evidence'], page['replay']['need']
-    compare = ''
+    how = ''
     if ev:
-        def card(tag, pr):
-            return f'<article><small>{tag} · {escape(pr.project)}</small><b>{escape(pr.title)}</b><p>{escape(pr.body[:150])}…</p></article>'
-        compare = f'''<h3>Step 1. Turn each request into numbers and compare them</h3>
-<p>Each title, description and change becomes a vector (TF-IDF, plus the open model <code>nomic-embed-text</code> when
-Ollama is running). Cosine similarity says how alike two are, from 0 to 1.</p>
-<div class="compare">{card("Request A", ev["a"])}<div class="score hot"><b>{ev["alike"]:.2f}</b><span>≥ {ev["threshold"]}: linked</span></div>{card("Request B", ev["b"])}</div>
-<div class="compare">{card("Request A", ev["a"])}<div class="score"><b>{ev["unlike"]:.2f}</b><span>not linked</span></div>{card("Ordinary request", ev["c"])}</div>'''
-    checks = ''.join(f'<li id="c-{key}"><span>{label}</span><b>0</b></li>' for key, label in (
-        ('prs', f'linked requests, need {need["min_prs"]}+'),
-        ('projects', f'different projects, need {need["min_projects"]}+'),
-        ('minutes', f'minutes from first to last, limit {int(need["window_hours"] * 60)}'),
-        ('young', f'accounts under {need["young_days"]} days old, need {need["min_young_share"]:.0%}+')))
+        def card(pr):
+            return f'<article><b>{escape(pr.title)}</b><p>{escape(pr.body[:130])}…</p></article>'
+        how = f'''<details class="how"><summary>Show me how it knows they are the same</summary>
+<p>Each request’s words and changes are turned into numbers (TF-IDF; also the <code>nomic-embed-text</code> model
+when Ollama is running). 1.00 means identical, 0.00 means nothing in common.</p>
+<div class="compare">{card(ev["a"])}<div class="score hot"><b>{ev["alike"]:.2f}</b><span>same visitor</span></div>{card(ev["b"])}</div>
+<div class="compare">{card(ev["a"])}<div class="score"><b>{ev["unlike"]:.2f}</b><span>different</span></div>{card(ev["c"])}</div>
+<p>A group scores 0.4 × size + 0.3 × spread + 0.3 × share of new accounts. This one scores {ev["score"]:.2f};
+0.60 or more is blocked.</p></details>'''
+    checks = ''.join(f'<li id="c-{key}"><b>0</b><span>{label}</span></li>' for key, label in (
+        ('prs', f'look-alike knocks (needs {need["min_prs"]})'),
+        ('projects', f'different houses (needs {need["min_projects"]})'),
+        ('minutes', f'minutes apart (at most {int(need["window_hours"] * 60)})'),
+        ('young', f'brand-new visitors (needs {need["min_young_share"]:.0%})')))
     # "</" would end the script tag early if a title contained it.
     payload = json.dumps(page['replay']).replace('<', '\\u003c')
-    return f'''<section class="block" id="spam"><h2>How it catches spam across projects</h2>
-<p class="sub">One project sees a single normal-looking request. The pattern only shows when you look across projects.</p>
-{compare}
-<h3>Step 2. A linked group must pass all four checks</h3>
-<button type="button" id="r-play" class="primary">Play the attack</button>
-<div class="live"><ul id="checks">{checks}</ul><div><p class="meter"><b id="r-count">0</b> requests received <span id="r-caught" hidden>Caught</span></p>
-<div id="r-grid" class="grid"></div><ul id="r-feed" class="feed" aria-live="polite"></ul></div></div>
-<h3>Step 3. Score the group</h3>
-<pre class="formula">score = 0.4 × min(1, requests / 20) + 0.3 × min(1, projects / 10) + 0.3 × share of new accounts
-      = {ev["score"] if ev else 0:.2f}      flagged at 0.60 or more → every new account in it is blocked</pre>
-{_code("detect()", campaigns_mod.detect)}
+    return f'''<section class="block" id="spam"><h2>When strangers knock everywhere at once</h2>
+<p class="sub">One house sees one polite visitor. When the houses compare notes, they see the crowd.</p>
+<div id="r-grid" class="grid" aria-hidden="true"></div>
+<p class="meter"><b id="r-count">0</b> knocks <span id="r-caught" hidden>Caught: all shut out</span>
+<button type="button" id="r-play">Play</button></p>
+<ul id="checks">{checks}</ul><ul id="r-feed" class="feed"></ul>
+{how}{_code("detect()", campaigns_mod.detect)}
 <script type="application/json" id="replay-data">{payload}</script></section>'''
 
 
@@ -298,43 +336,40 @@ def _cheat(page):
     c = page['cheat']
     if not c:
         return ''
-    dots = '<i></i>' * FAKES
-    return f'''<section class="block" id="fakes"><h2>Why fake accounts do not work</h2>
-<p class="sub">{FAKES} new accounts all report <b>@{escape(c["author"])}</b>, a contributor you trust.</p>
-<div class="swarm" aria-hidden="true">{dots}</div>
-<div class="versus"><div><h3>Counting votes</h3><pre>for: {c["for"]}   against: {FAKES}
-{c["for"]} − {FAKES} = {c["for"] - FAKES}</pre><p class="word {_KIND[c["counter"]]}">{c["counter"]}</p></div>
-<div><h3>TrustNet</h3><pre>no path from you to any fake
-trust = 0  &lt;  0.25  → ignored ×{FAKES}
-b = {c["belief"]:.2f}   d = {c["disbelief"]:.2f}</pre><p class="word {_KIND[c["trustnet"]]}">{c["trustnet"]}</p></div></div>
-<p>Weight comes from <b>your</b> trust list, not from how many accounts shout.</p></section>'''
+    crowd = ''.join(f'<g transform="translate({22 + (i % 15) * 42} {62 + (i // 15) * 74}) scale(.5)">'
+                    f'<g class="shout" style="animation-delay:{(i % 7) * .17:.2f}s"><circle cx="0" cy="-92" r="17"/>'
+                    '<path d="M0 -75V-34M0 -34L-18 0M0 -34L18 0M0 -64L-24 -84M0 -64L24 -84"/></g></g>'
+                    for i in range(FAKES))
+    return f'''<section class="block" id="fakes"><h2>A shouting crowd changes nothing</h2>
+<p class="sub">{FAKES} strangers yell that @{escape(c["author"])} is bad. You trust this person.</p>
+<svg class="crowd" viewBox="0 0 640 140" role="img" aria-label="{FAKES} strangers shouting">{crowd}</svg>
+<div class="versus"><div><h3>If you count the shouts</h3><p>{c["for"]} say good, {FAKES} say bad.</p><p class="word {_KIND[c["counter"]]}">{c["counter"]}</p><p>The crowd wins.</p></div>
+<div><h3>TrustNet</h3><p>You know none of them, so none of them count.</p><p class="word {_KIND[c["trustnet"]]}">{c["trustnet"]}</p><p>Your friends still decide.</p></div></div></section>'''
 
 
 def _bot():
-    flow = (('Pull request opens', 'Someone sends code to your repository.'),
-            ('GitHub Actions starts', 'A timer runs <code>python -m trustnet action</code>. No server.'),
-            ('Reads trust files', 'Your <code>.trustnet.json</code>, then those of projects you list, 3 steps deep.'),
-            ('Asks the GitHub API', 'Account age, and pull requests opened across repositories in the last 2 days.'),
-            ('Decides', '<code>evaluate_author()</code>, the same function traced above.'),
-            ('Comments', 'Approve, Review or Block, with the reasons.'))
-    steps = ''.join(f'<li><i>{n}</i><b>{title}</b><span>{text}</span></li>' for n, (title, text) in enumerate(flow, 1))
-    return f'''<section class="block" id="bot"><h2>What happens on real GitHub</h2>
-<p class="sub">This is the product. It runs on this project's own repository.</p><ol class="flow">{steps}</ol>
-<div class="split"><figure><figcaption>.trustnet.json, the only thing you write</figcaption><pre>{{
+    icons = ('<path d="M14 8h26l12 12v36H14Z"/><path d="M22 30h22M22 40h22"/>',
+             '<circle cx="32" cy="32" r="22"/><path d="M32 18v15l10 7"/>',
+             '<path d="M8 56V28L22 16l14 12v28ZM36 56V34l10-9 10 9v22Z"/>',
+             '<path d="M8 10h48v32H30L18 54V42H8Z"/><path d="M20 26l8 8 16-16"/>')
+    flow = (('A pull request arrives', 'Someone sends code to your repository.'),
+            ('The bot wakes up', 'GitHub Actions runs it on a timer. You need no server.'),
+            ('It asks around', 'It reads your list, your friends’ lists, and the account’s age on GitHub.'),
+            ('It answers', 'It comments Approve, Review or Block, and says why.'))
+    steps = ''.join(f'<li><svg viewBox="0 0 64 64" aria-hidden="true">{icon}</svg><b>{title}</b><span>{text}</span></li>'
+                    for icon, (title, text) in zip(icons, flow))
+    return f'''<section class="block" id="bot"><h2>On real GitHub</h2>
+<p class="sub">This is what you actually install.</p><ol class="flow">{steps}</ol>
+<div class="split"><figure><figcaption>Your list of friends and names, in .trustnet.json</figcaption><pre>{{
   "trusts":   [{{"repo": "friend/project", "weight": 0.9}}],
   "vouches":  [{{"handle": "asha", "date": "2026-12-01"}}],
   "denounces": []
 }}</pre></figure>
-<figure><figcaption>A real comment from <a href="https://github.com/sps-exe/TrustNet/pull/1">pull request 1</a></figcaption>
-<div class="comment"><p><b>github-actions</b> bot</p><p class="word accept">TrustNet: Approve</p><p><b>@sps-exe</b>: Projects this repository trusts speak up for this author.</p>
-<pre>vouched by sps-exe/trustnet (strength 0.80)
-belief 0.80 is at least 0.5
-Trust files read: 1</pre></div></figure></div>
-{_code("judge(), the check on real GitHub", github.judge)}</section>
-<section class="block" id="stack"><h2>What it is built with</h2><ul class="stack">
-<li><b>Python</b><span>the whole engine</span></li><li><b>scikit-learn</b><span>TF-IDF and cosine similarity</span></li>
-<li><b>nomic-embed-text</b><span>open model, run locally with Ollama</span></li><li><b>GitHub Actions + REST API</b><span>the bot</span></li>
-<li><b>pytest</b><span>230+ tests in CI</span></li></ul></section>'''
+<figure><figcaption>A real answer on <a href="https://github.com/sps-exe/TrustNet/pull/1">pull request 1</a></figcaption>
+<div class="comment"><p><b>github-actions</b> bot</p><p class="word accept">TrustNet: Approve</p>
+<p>Projects this repository trusts speak up for this author.</p></div></figure></div>
+{_code("judge(), the check on real GitHub", github.judge)}
+<p class="stack">Built with Python, scikit-learn, the open <code>nomic-embed-text</code> model, GitHub Actions and pytest.</p></section>'''
 
 
 def section(net, viewer, campaigns):
@@ -343,16 +378,14 @@ def section(net, viewer, campaigns):
     if not page['examples']:
         return ''
     return f'''<div id="front">
-<section class="hero"><p class="tag">Built at Hacktoberfest 2026</p><h1>Know who is sending you code.</h1>
-<p>TrustNet is a GitHub bot. For every new pull request it tells the maintainer
-<b class="accept">Approve</b>, <b class="provisional">Review</b> or <b class="hold">Block</b>, by asking the projects
-<em>you</em> trust what they know about that person.</p>
-<ol class="pipe"><li>Pull request</li><li>Trust files</li><li>Trust paths</li><li>Spam check</li><li>Verdict</li></ol>
-<a class="primary" href="#examples">See how it works</a>
-<a class="ghost" href="https://github.com/sps-exe/TrustNet">Code on GitHub</a></section>
+<section class="hero"><h1>Should you let this code in?</h1>
+<p>Strangers send code to open projects every day. TrustNet is a GitHub bot that asks the projects you already
+trust about the sender, then answers <b class="accept">Approve</b>, <b class="provisional">Review</b> or
+<b class="hold">Block</b>.</p>
+<p class="tag">A Hacktoberfest 2026 project. <a href="https://github.com/sps-exe/TrustNet">See the code</a></p></section>
 {_examples(page)}{_spam(page)}{_cheat(page)}{_bot()}
-<p class="note">The examples use a made-up network. Each trace was produced by the TrustNet functions named beside it
-when this page was built; the buttons replay it.</p>
+<p class="note">The visitors and houses are made-up examples. Their answers were worked out by the real TrustNet
+code when this page was built; the animation replays them.</p>
 <script>{_JS}</script></div>'''
 
 
@@ -360,56 +393,70 @@ _JS = r"""
 (() => {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const tabs = document.querySelectorAll('.tab'), panels = document.querySelectorAll('.example');
-let current = 0, timers = [];
-function run() {
-  timers.forEach(clearTimeout);
-  timers = [];
-  const panel = panels[current], steps = panel.querySelectorAll('.step');
-  panel.classList.remove('lit', 'done');
-  steps.forEach(s => s.classList.remove('on'));
+let current = 0, timer = null;
+function show(step) {
+  const panel = panels[current], dots = panel.querySelectorAll('.dot');
+  panel.dataset.step = step;
+  dots.forEach(d => d.setAttribute('aria-current', String(+d.dataset.go === step)));
+  panel.querySelector('.caption').textContent = dots[step - 1].dataset.say;
+}
+function play() {
+  clearInterval(timer);
+  if (still) return show(4);
+  const panel = panels[current];
+  panel.classList.add('reset');
+  show(0 + 1);
+  panel.dataset.step = 0;
   void panel.offsetWidth;
-  panel.classList.add('lit');
-  const gap = still ? 0 : 750;
-  steps.forEach((s, i) => timers.push(setTimeout(() => s.classList.add('on'), gap * (i + 1))));
-  timers.push(setTimeout(() => panel.classList.add('done'), gap * (steps.length + 1)));
+  panel.classList.remove('reset');
+  let step = 1;
+  requestAnimationFrame(() => show(1));
+  timer = setInterval(() => { show(++step); if (step === 4) clearInterval(timer); }, 2300);
 }
 tabs.forEach(tab => tab.addEventListener('click', () => {
   current = +tab.dataset.case;
   tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
   panels.forEach(p => p.hidden = p.dataset.panel !== tab.dataset.case);
-  run();
+  play();
 }));
-document.getElementById('run').addEventListener('click', run);
-const watch = new IntersectionObserver(seen => {
-  if (seen.some(s => s.isIntersecting)) { run(); watch.disconnect(); }
-}, {threshold: 0.15});
-watch.observe(document.getElementById('examples'));
+document.getElementById('run').addEventListener('click', play);
+document.querySelectorAll('.dot').forEach(dot => dot.addEventListener('click', () => {
+  clearInterval(timer);
+  show(+dot.dataset.go);
+}));
+const whenSeen = (element, act) => {
+  const watch = new IntersectionObserver(seen => {
+    if (seen.some(s => s.isIntersecting)) { watch.disconnect(); act(); }
+  }, {threshold: 0.4});
+  watch.observe(element);
+};
+whenSeen(document.querySelector('.stage'), play);
 
 const source = document.getElementById('replay-data');
 if (!source) return;
 const R = JSON.parse(source.textContent), grid = document.getElementById('r-grid'), feed = document.getElementById('r-feed');
-const play = document.getElementById('r-play'), caught = document.getElementById('r-caught');
-const tiles = {};
+const button = document.getElementById('r-play'), caught = document.getElementById('r-caught');
+const houses = {};
 for (const id of [...new Set(R.prs.map(p => p.project))].sort()) {
-  tiles[id] = grid.appendChild(document.createElement('i'));
-  tiles[id].title = id;
+  houses[id] = grid.appendChild(document.createElement('i'));
+  houses[id].title = id;
 }
 const check = (key, text, ok) => {
   const row = document.getElementById('c-' + key);
-  row.lastChild.textContent = text;
+  row.firstChild.textContent = text;
   row.className = ok ? 'ok' : '';
 };
-let timer = null;
-play.addEventListener('click', () => {
-  clearInterval(timer);
+let knocks = null;
+function attack() {
+  clearInterval(knocks);
   grid.classList.remove('caught');
-  Object.values(tiles).forEach(t => t.className = '');
+  Object.values(houses).forEach(h => h.className = '');
   feed.replaceChildren();
   caught.hidden = true;
   let i = 0;
-  const step = () => {
+  const knock = () => {
     const pr = R.prs[i++], seen = R.prs.slice(0, i);
-    tiles[pr.project].className = 'hit';
+    houses[pr.project].className = 'hit';
     const projects = new Set(seen.map(p => p.project)).size, young = seen.filter(p => p.young).length / i;
     document.getElementById('r-count').textContent = i;
     check('prs', i, i >= R.need.min_prs);
@@ -417,100 +464,84 @@ play.addEventListener('click', () => {
     check('minutes', pr.minute, pr.minute <= R.need.window_hours * 60);
     check('young', Math.round(young * 100) + '%', young >= R.need.min_young_share);
     const line = document.createElement('li');
-    line.textContent = pr.project + '  @' + pr.author + '  ' + pr.title;
+    line.textContent = '@' + pr.author + ': “' + pr.title + '”';
     feed.prepend(line);
-    while (feed.children.length > 4) feed.lastChild.remove();
+    while (feed.children.length > 3) feed.lastChild.remove();
     if (i === R.caught) { grid.classList.add('caught'); caught.hidden = false; }
-    if (i === R.prs.length) { clearInterval(timer); play.textContent = 'Play again'; }
+    if (i === R.prs.length) { clearInterval(knocks); button.textContent = 'Play again'; }
   };
-  step();
-  timer = setInterval(step, 260);
-});
+  knock();
+  if (still) { while (i < R.prs.length) knock(); return; }
+  knocks = setInterval(knock, 240);
+}
+button.addEventListener('click', attack);
+whenSeen(grid, attack);
 })();
 """
 
-# One theme for the whole page: a blueprint. It also re-colours the technical report below it.
+# A picture story: ink drawings on white, amber for the parcel of code, green and red only for answers.
 CSS = """
-:root{color-scheme:dark;--bg:#0c1b3a;--surface:#12264d;--ink:#eaf2ff;--muted:#a9bddd;--line:#33528a;--accent:#63d4ff;--accept:#4ee0a0;--amber:#ffc857;--red:#ff7a85;--soft:#0a1630;--navy:#0a1630;--sun:#ffc857}
-body{background-color:var(--bg);background-image:linear-gradient(#63d4ff12 1px,transparent 1px),linear-gradient(90deg,#63d4ff12 1px,transparent 1px);background-size:32px 32px;color:var(--ink)}
-header{background:#0a1630;border:0;border-bottom:1px solid var(--line)}.brand,.brand span,header nav a{color:var(--ink)!important}.brand .brand-mark{background:var(--accent);color:#06122b!important}header nav a:hover{background:#1b3566}
-#front{max-width:1120px;margin:auto}
-#front h1{font-size:clamp(38px,6.5vw,68px);line-height:1.05;letter-spacing:-2px;margin:6px 0 16px}
-#front h2{font-size:clamp(26px,3.6vw,36px)}#front h3{font-size:18px;margin:34px 0 8px;color:var(--accent)}
-#front p{font-size:17px;line-height:1.6}#front a{color:var(--accent)}
+:root{color-scheme:light;--bg:#fff;--surface:#fff;--ink:#16213a;--muted:#55617a;--line:#d9dee8;--accent:#16213a;--accept:#14794f;--amber:#946200;--red:#c02f27;--soft:#f2f4f8;--navy:#16213a;--sun:#f5b301}
+body{background:#fff;color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+header{background:#fff;border:0;border-bottom:2px solid var(--ink)}.brand,.brand span,header nav a{color:var(--ink)!important}.brand .brand-mark{background:var(--sun)}header nav a:hover{background:var(--soft)}
+#front{max-width:760px;margin:auto}
+#front h1{font-size:clamp(36px,6vw,56px);line-height:1.08;letter-spacing:-1.5px;margin:10px 0 16px}
+#front h2{font-size:clamp(25px,4vw,32px);margin:0 0 4px}#front h3{font-size:17px;margin:0}
+#front p{font-size:17px;line-height:1.6}#front a{color:var(--ink);text-decoration:underline}
 .accept{color:var(--accept)}.provisional{color:var(--amber)}.hold{color:var(--red)}
-.hero{text-align:center;padding:30px 0 6px}.hero>p{max-width:660px;margin-inline:auto}.hero .tag{font:13px ui-monospace,monospace;color:var(--accent)}
-.hero em{font-style:normal;color:var(--accent)}
-.pipe{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 34px;list-style:none;padding:0;margin:28px 0}
-.pipe li{position:relative;padding:10px 16px;border:1.5px solid var(--accent);border-radius:8px;background:var(--surface);font:600 14px ui-monospace,monospace;animation:pulse 5s infinite}
-.pipe li+li::before{content:'→';position:absolute;left:-25px;color:var(--accent)}
-.pipe li:nth-child(2){animation-delay:1s}.pipe li:nth-child(3){animation-delay:2s}.pipe li:nth-child(4){animation-delay:3s}.pipe li:nth-child(5){animation-delay:4s}
-@keyframes pulse{0%,18%{background:#1f5c94;box-shadow:0 0 22px #63d4ff88}30%,100%{background:var(--surface);box-shadow:none}}
-#front a.primary,.primary{display:inline-block;padding:12px 22px;border:0;border-radius:8px;background:var(--accent);color:#06122b;font-weight:750;font-size:15px;text-decoration:none;cursor:pointer}
-.ghost{display:inline-block;margin-left:10px;padding:11px 20px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:650}
-.block{margin-top:80px}.sub{color:var(--muted)}
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-.tab{padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:650;font-size:14px;cursor:pointer}
-.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#06122b}#run{margin-left:auto}
-.incoming{padding:12px 16px;border:1px dashed var(--accent);border-radius:10px;font-size:15px!important;overflow-wrap:anywhere}.incoming span{font:12px ui-monospace,monospace;color:var(--accent);margin-right:10px}
-.trace{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
-.trace figure{margin:0;position:sticky;top:12px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px}
-.trace svg{width:100%;max-height:none;display:block}
-svg .edge{fill:none;stroke:#3a5a92;stroke-width:2}
-.example.lit svg .edge.hot{stroke:var(--accent);stroke-width:5;stroke-dasharray:1;animation:draw 1.4s .7s both}
-.example.lit svg .edge.good{stroke:var(--accept);animation-delay:2s}.example.lit svg .edge.bad{stroke:var(--red);animation-delay:2s}
-@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
-svg .n circle{fill:var(--surface);stroke:#6f8fc4;stroke-width:2}
-svg .n text{fill:var(--ink);font:600 16px ui-monospace,monospace;text-anchor:middle}
-svg text.w,svg .n text.w{fill:var(--muted);font:14px ui-monospace,monospace;text-anchor:middle}
-svg .n.you circle{fill:var(--accent);stroke:#fff}svg .n.hot circle{stroke:var(--accent);stroke-width:4}
-svg .n.good circle{fill:#13694a;stroke:var(--accept);stroke-width:4}svg .n.bad circle{fill:#7a2530;stroke:var(--red);stroke-width:4}
-svg .n.unknown circle{stroke:var(--amber);stroke-width:4;stroke-dasharray:6 6}
-.verdict{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding:14px;border:2px solid currentColor;border-radius:10px;text-align:center;opacity:.12;transition:opacity .4s,transform .4s;transform:scale(.97)}
-.verdict b{font-size:40px;line-height:1.1}.verdict span{color:var(--ink);font-size:13px;overflow-wrap:anywhere}
-.example.done .verdict{opacity:1;transform:none}
-.steps,.flow{list-style:none;padding:0;margin:0}
-.step{margin-bottom:10px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;opacity:.28;transition:opacity .35s,border-color .35s}
-.step.on{opacity:1;border-color:var(--accent)}
-.step-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.step-head i,.flow i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#06122b;font:800 13px ui-monospace,monospace}
-.step-head code{width:100%;padding-left:34px;color:var(--accent);font-size:12px}.step-head small{color:var(--muted)}
-.log,.rules{list-style:none;margin:8px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;font:12px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
-.rules li{display:flex;justify-content:space-between;gap:10px;padding:2px 8px;border-radius:6px}.rules .skipped{opacity:.4}.rules .fired{background:var(--accent);color:#06122b;font-weight:800}
-.code{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.code summary{padding:11px 14px;cursor:pointer;font-weight:650;font-size:14px;color:var(--accent)}
-#front pre{margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font:12px/1.65 ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
-.code pre{max-height:420px;border-top:1px solid var(--line)}
-.compare{display:grid;grid-template-columns:1fr 130px 1fr;gap:12px;align-items:center;margin:12px 0}
-.compare article{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;align-self:stretch}.compare small{color:var(--muted);font:11px ui-monospace,monospace}.compare b{display:block;margin:4px 0;font-size:14px}#front .compare p{font-size:12px;line-height:1.5;margin:0;color:var(--muted)}
-.score{text-align:center;border:2px dashed var(--line);border-radius:50%;width:112px;height:112px;margin:auto;display:flex;flex-direction:column;justify-content:center}.score b{font-size:28px}.score span{font-size:11px;color:var(--muted)}.score.hot{border:3px solid var(--red)}
-.live{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.3fr);gap:18px;margin-top:14px}
-#checks{list-style:none;margin:0;padding:0}#checks li{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:13px}#checks b{font:800 22px ui-monospace,monospace}
-#checks li.ok{border-color:var(--accept);background:#123f3a}#checks li.ok b::after{content:' ✓';color:var(--accept)}
-.meter{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:38px}.meter b{font-size:28px}
-#r-caught{margin-left:12px;padding:4px 14px;border-radius:6px;background:var(--red);color:#22060a;font-weight:800}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:6px}
-.grid i{aspect-ratio:1;border-radius:6px;background:var(--surface);border:1px solid var(--line);transition:background .25s}
-.grid i.hit{background:var(--amber);border-color:var(--amber)}.grid.caught i.hit{background:var(--red);border-color:var(--red)}
-.feed{list-style:none;margin:12px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;min-height:92px;font:11px/1.9 ui-monospace,monospace;color:var(--muted)}.feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.formula{border:1px solid var(--line)}
-.swarm{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.swarm i{width:18px;height:18px;border-radius:50%;background:var(--red);animation:blink 1.6s infinite alternate}.swarm i:nth-child(3n){animation-delay:.5s}.swarm i:nth-child(3n+1){animation-delay:1s}
-@keyframes blink{to{opacity:.25}}
-.versus,.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.versus>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}.versus h3{margin-top:0!important}
-#front .word{font-size:30px;font-weight:800;margin:8px 0 0}
-.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}.flow li{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.flow b{display:block;margin:8px 0 4px}.flow span{font-size:13px;color:var(--muted)}
-.split figure{margin:0;min-width:0}.split figcaption{font-size:13px;color:var(--muted);margin-bottom:8px}
-.comment{padding:4px 16px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}#front .comment p{font-size:14px}#front .comment .word{font-size:20px}
-.stack{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0}.stack li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.stack b{display:block}.stack span{font-size:12px;color:var(--muted)}
-#front .note{margin-top:50px;font-size:13px;color:var(--muted);text-align:center}
-.full{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}.full>summary{font-weight:700;font-size:17px;cursor:pointer}
-.full .proof{margin-top:24px}
+.hero{padding:26px 0 0}#front .hero p{font-size:19px;max-width:640px}#front .hero .tag{font-size:14px;color:var(--muted)}
+.block{margin-top:72px}#front .sub{color:var(--muted);margin-top:0}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#front button{font:600 15px/1 inherit;font-family:inherit;padding:11px 16px;border:2px solid var(--ink);border-radius:99px;background:#fff;color:var(--ink);cursor:pointer}
+#front button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tab[aria-pressed=true]{background:var(--ink)!important;color:#fff!important}#front #run{margin-left:auto;background:var(--sun)}
+.stage{border:2px solid var(--ink);border-radius:18px;padding:12px 14px 16px}
+.scene{display:block;width:100%;max-height:none;fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.scene .paper{fill:#fff}.scene text{fill:var(--ink);stroke:none;font:600 17px "Segoe UI",system-ui,sans-serif;text-anchor:middle}.scene .who{font-weight:400}
+.scene .parcel{fill:var(--sun)}.scene .doorway{fill:var(--sun)}.scene .door{fill:#fff;transform-origin:370px 0}.scene .knob{fill:var(--ink);stroke:none}
+.scene .visitor,.scene .door,.scene .knob,.scene .chain,.scene .say,.scene .stamp,.scene .ask,.scene .own,.scene .friend{transition:transform .9s cubic-bezier(.4,0,.2,1),opacity .5s,stroke-dashoffset .9s}
+.reset .scene *{transition:none!important}
+.scene .visitor{transform:translateX(-300px)}
+.scene .ask{stroke:#8b96ad;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.scene .say,.scene .stamp,.scene .own,.scene .chain{opacity:0}.scene .friend{opacity:.3}
+.scene .say rect{fill:var(--soft);stroke:var(--ink);stroke-width:2.5}.scene .say.yes rect{fill:#dff3ea;stroke:var(--accept)}.scene .say.no rect,.scene .say.too rect{fill:#fbe4e2;stroke:var(--red)}
+.scene .stamp rect{fill:#fff;stroke-width:6}.scene .stamp text{font-size:40px;font-weight:800}
+.scene .stamp.accept rect{stroke:var(--accept)}.scene .stamp.accept text{fill:var(--accept)}.scene .stamp.hold rect{stroke:var(--red)}.scene .stamp.hold text{fill:var(--red)}.scene .stamp.provisional rect{stroke:var(--amber)}.scene .stamp.provisional text{fill:var(--amber)}
+.scene .stamp{transform-origin:135px 290px;transform:scale(1.6)}
+.scene .visitor>*{animation:none}
+.example:not([data-step="0"]) .visitor{transform:none}
+.example:is([data-step="2"],[data-step="3"],[data-step="4"]) :is(.ask,.friend){opacity:1;stroke-dashoffset:0}
+.example:is([data-step="3"],[data-step="4"]) :is(.say,.own){opacity:1}
+.example[data-step="4"] .stamp{opacity:1;transform:none}
+.example[data-step="4"]:has(.stamp.accept) .door{transform:scaleX(.18)}.example[data-step="4"]:has(.stamp.accept) .knob{opacity:0}
+.example[data-step="4"]:has(.stamp.accept) .visitor{transform:translateX(170px);opacity:0;transition-delay:.7s}
+.example[data-step="4"]:has(.stamp.provisional) .door{transform:scaleX(.72)}.example[data-step="4"]:has(.stamp.provisional) .chain{opacity:1}
+.example[data-step="4"]:has(.stamp.hold) .visitor{transform:translateX(-70px)}
+#front .caption{min-height:3.2em;margin:8px 0 10px;text-align:center;font-size:20px;font-weight:600;line-height:1.5}
+.dots{display:flex;justify-content:center;gap:10px}#front .dot{width:44px;height:10px;padding:0;border-width:1.5px;background:#fff}#front .dot[aria-current=true]{background:var(--ink)}
+.how,.code{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:0 14px}.how>summary,.code>summary{padding:13px 0;cursor:pointer;font-weight:600}
+#front pre{margin:0 0 14px;padding:12px 14px;background:var(--soft);border-radius:8px;font:12px/1.65 ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px}
+.steps,.flow{list-style:none;padding:0;margin:0 0 14px}.step{padding:12px 0;border-top:1px solid var(--line)}
+.step-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}.step-head i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font:700 13px/1 system-ui}.step-head code{width:100%;padding-left:34px;color:var(--muted);font-size:12px}
+.log,.rules{list-style:none;margin:8px 0 0;padding:8px 12px;background:var(--soft);border-radius:8px;font:12px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.rules li{display:flex;justify-content:space-between;gap:10px;padding:2px 8px;border-radius:6px}.rules .skipped{color:#7a849a}.rules .fired{background:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:8px;margin-top:16px}
+.grid i{aspect-ratio:1;background:#d9dee8;clip-path:polygon(50% 0,100% 40%,88% 40%,88% 100%,12% 100%,12% 40%,0 40%);transition:background .25s}
+.grid i.hit{background:var(--sun);animation:knock .35s}.grid.caught i.hit{background:var(--red)}@keyframes knock{50%{transform:translateY(-7px)}}
+.meter{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.meter b{font-size:34px}#r-caught{padding:4px 14px;border-radius:99px;background:var(--red);color:#fff;font-weight:700}#front #r-play{margin-left:auto}
+#checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#checks li{padding:10px;border:2px solid var(--line);border-radius:12px;text-align:center}#checks b{display:block;font-size:28px}#checks span{font-size:12px;color:var(--muted)}#checks li.ok{border-color:var(--ink);background:#fff4d1}
+.feed{list-style:none;margin:10px 0 0;padding:0;min-height:66px;font-size:13px;color:var(--muted)}.feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compare{display:grid;grid-template-columns:1fr 110px 1fr;gap:10px;align-items:center;margin-bottom:10px}.compare article{padding:10px 12px;background:var(--soft);border-radius:10px;min-width:0}.compare b{font-size:13px}#front .compare p{font-size:12px;margin:4px 0 0;color:var(--muted)}
+.score{text-align:center}.score b{display:block;font-size:28px}.score span{font-size:12px}.score.hot{color:var(--red)}
+.crowd{display:block;width:100%;fill:#fff;stroke:var(--red);stroke-width:6;stroke-linecap:round}.shout{animation:shout .9s ease-in-out infinite alternate}@keyframes shout{to{transform:translateY(-12px)}}
+.versus,.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.versus>div{border:2px solid var(--line);border-radius:14px;padding:16px;min-width:0}.versus>div+div{border-color:var(--ink)}#front .versus p{font-size:15px;margin:8px 0 0}
+#front .word{font-size:30px;font-weight:800}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 24px}.flow li{text-align:center;min-width:0}.flow svg{width:62px;height:62px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.flow b{display:block;margin:6px 0 2px;font-size:15px}.flow span{font-size:13px;color:var(--muted)}
+.split figure{margin:0;min-width:0}.split figcaption{font-size:13px;color:var(--muted);margin-bottom:6px}.comment{padding:4px 16px;border:2px solid var(--ink);border-radius:12px}#front .comment p{font-size:14px}#front .comment .word{font-size:20px}
+#front .stack,#front .note{font-size:13px;color:var(--muted)}#front .note{margin-top:50px}
+.full{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}.full>summary{font-weight:700;font-size:17px;cursor:pointer}.full .proof{margin-top:24px}
 .full :is(.pipeline li,.repo-controls,.repo-card,.campaign-card,.table-wrap,.repo-menu,.callout,.decision,.pr-record,.repo-trigger,.repo-count,.badge,input){border-width:1px!important;border-color:var(--line);box-shadow:none!important}
-.full :is(.pipeline li,.repo-controls,.repo-trigger,.repo-count,.callout,.repo-menu,input){background:var(--surface)!important;color:var(--ink)!important}
-.full :is(.repo-card,.pr-record,.decision,.badge){color:var(--ink)}.full .badge.accept{background:#13694a}.full .badge.provisional{background:#7a5a12;color:#fff}.full .badge.hold{background:#8d2a36}
-.full :is(.repo-option,.repo-option strong,.repo-option small){color:var(--ink)}.full .repo-option[aria-selected=true],.full .repo-option:hover{background:#1f4380}
+.full :is(.pipeline li,.repo-controls,.repo-trigger,.repo-count,.callout){background:var(--soft)!important}
 .full h2{font-size:22px}.full h3,.full .repo-heading h3{font-size:17px}
-@media(max-width:860px){.trace,.live,.split{grid-template-columns:minmax(0,1fr)}.trace figure{position:static}.flow{grid-template-columns:1fr 1fr}}
-@media(max-width:620px){.compare,.versus,.flow{grid-template-columns:minmax(0,1fr)}.pipe{flex-direction:column;align-items:center;gap:26px}.pipe li+li::before{content:'↓';left:50%;top:-25px}.ghost{margin:10px 0 0}#run{margin-left:0}}
-@media(max-width:620px){svg .n text{font-size:23px}svg text.w,svg .n text.w{font-size:19px}}
-@media(prefers-reduced-motion:reduce){.pipe li,.swarm i,.example.lit svg .edge{animation:none!important}}
+@media(max-width:640px){.flow,#checks{grid-template-columns:1fr 1fr}.versus,.split,.compare{grid-template-columns:minmax(0,1fr)}#front #run{margin-left:0}.scene text{font-size:21px}.scene .say text{font-size:18px}#front .caption{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.scene *{transition:none!important}.shout,.grid i.hit{animation:none!important}}
 """
