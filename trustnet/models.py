@@ -19,7 +19,10 @@ def parse_time(value):
             raise ValueError(f"not an ISO-8601 timestamp: {value!r}") from exc
     if value.tzinfo is None:
         value = value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+    try:
+        return value.astimezone(timezone.utc)
+    except OverflowError as exc:  # e.g. year 9999 with a negative offset
+        raise ValueError(f"timestamp out of range: {value}") from exc
 
 
 @dataclass

@@ -42,6 +42,12 @@ def _load_network(path: str):
         sys.exit(1)
 
 
+def _require_viewer(net, args):
+    if args.viewer not in net.projects:
+        print(f"Error: project '{args.viewer}' not found in {args.network}", file=sys.stderr)
+        sys.exit(1)
+
+
 # ---------------------------------------------------------------------------
 # Terminal output formatters
 # ---------------------------------------------------------------------------
@@ -75,11 +81,7 @@ def _print_decision(d) -> None:
 
 def cmd_check(args: argparse.Namespace) -> None:
     client = _github.Client(os.environ.get("GITHUB_TOKEN"))
-    try:
-        print(_github.comment(*_github.judge(client, args.repo, args.author)))
-    except (ValueError, OSError) as exc:
-        print(f"Error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    print(_github.comment(*_github.judge(client, args.repo, args.author)))
 
 
 # ---------------------------------------------------------------------------
@@ -121,6 +123,7 @@ def cmd_simulate(args: argparse.Namespace) -> None:
 def cmd_evaluate(args: argparse.Namespace) -> None:
     """Evaluate a single PR from a specific project's viewpoint."""
     net = _load_network(args.network)
+    _require_viewer(net, args)
     pr = next((p for p in net.prs if p.id == args.pr_id), None)
     if pr is None:
         print(f"Error: PR '{args.pr_id}' not found in {args.network}", file=sys.stderr)
@@ -195,9 +198,7 @@ def cmd_campaigns(args: argparse.Namespace) -> None:
 def cmd_advisory(args: argparse.Namespace) -> None:
     """Publish this project's flagged campaigns as an advisory file other projects can import."""
     net = _load_network(args.network)
-    if args.viewer not in net.projects:
-        print(f"Error: project '{args.viewer}' not found in {args.network}", file=sys.stderr)
-        sys.exit(1)
+    _require_viewer(net, args)
     campaign_list = _campaigns_mod.detect(net, use_embeddings=args.embeddings)
     advisory = build_advisory(args.viewer, campaign_list, load_policy()[1])
     Path(args.out).write_text(json.dumps(advisory, indent=2) + "\n")
@@ -275,6 +276,7 @@ def cmd_report(args: argparse.Namespace) -> None:
     print("\n  [1/4] Loading network snapshot...")
     net = _load_network(args.network)
     print(f"        {len(net.projects)} repositories, {len(net.accounts)} accounts, {len(net.prs)} PRs loaded.")
+    _require_viewer(net, args)
 
     print("  [2/4] Scanning PR text and campaign behavior...")
     campaign_list = _campaigns_mod.detect(net, use_embeddings=args.embeddings)
@@ -414,7 +416,11 @@ def main(argv: list | None = None) -> None:
         "lab":       cmd_lab,
         "report":    cmd_report,
     }
-    dispatch[args.command](args)
+    try:
+        dispatch[args.command](args)
+    except (OSError, ValueError) as exc:  # unwritable path, bad input, GitHub refusing: a message, not a traceback
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

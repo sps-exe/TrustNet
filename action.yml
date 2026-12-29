@@ -15,7 +15,9 @@ runs:
         python-version: "3.11"
     - shell: bash
       run: |
-        python -m pip install --quiet -r "$GITHUB_ACTION_PATH/requirements.txt"
-        cd "$GITHUB_ACTION_PATH" && python -m trustnet action
+        # Leave the workspace first: `python -m` imports from the current directory, which may hold someone else's files.
+        cd "$GITHUB_ACTION_PATH"
+        python -m pip install --quiet -r requirements.txt
+        python -m trustnet action
       env:
         GITHUB_TOKEN: ${{ inputs.token }}

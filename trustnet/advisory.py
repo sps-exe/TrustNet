@@ -29,7 +29,7 @@ def load_advisory(path):
     """Read and validate an advisory file; raise ValueError naming the file and field."""
     path = Path(path)
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"{path.name}: cannot read advisory: {exc}") from exc
     if not isinstance(data, dict) or data.get("format") != FORMAT:

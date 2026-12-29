@@ -149,5 +149,6 @@ def load_network(path):
         seen.add(pr_id)
         prs.append(PR(id=pr_id, project=_text(row, "project", where), author=_text(row, "author", where),
                       created_at=_time(row, "created_at", where, required=True),
-                      title=row.get("title") or "", body=row.get("body") or "", diff_text=row.get("diff_text") or ""))
+                      title=_optional(row, "title", where) or "", body=_optional(row, "body", where) or "",
+                      diff_text=_optional(row, "diff_text", where) or ""))
     return Network(projects=projects, accounts=accounts, prs=prs)

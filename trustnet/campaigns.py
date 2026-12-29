@@ -1,11 +1,12 @@
 """Connected PR clusters and deterministic campaign evidence."""
 
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 from hashlib import sha256
 from importlib import import_module
 import json
 
+from .models import parse_time as _time  # the loader's rule: no zone means UTC
 from .similarity import similarity_matrices
 
 
@@ -50,13 +51,6 @@ def pr_text(pr):
     changed = [line for line in lines if line[:1] in ("+", "-") and not line.startswith(("+++", "---"))]
     parts = [pr.title, pr.body, "files: " + ", ".join(files) if files else "", *changed[:DIFF_LINES]]
     return "\n".join(part for part in parts if part)[:MAX_TEXT]
-
-
-def _time(value):
-    result = value if isinstance(value, datetime) else datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if result.tzinfo is None:
-        raise ValueError("campaign timestamps must include a timezone")
-    return result.astimezone(timezone.utc)
 
 
 def detect_fanout(net, policy, policy_hash):

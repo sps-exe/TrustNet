@@ -22,8 +22,8 @@ from .trust import evaluate_author
 API = 'https://api.github.com'
 FILE = '.trustnet.json'
 MARKER = '<!-- trustnet -->'
-REPO = re.compile(r'[A-Za-z0-9-]+/[A-Za-z0-9._-]+')
-LOGIN = re.compile(r'[A-Za-z0-9-]+(\[bot\])?')
+REPO = re.compile(r'[A-Za-z0-9-]+/(?!\.\.?$)[A-Za-z0-9._-]+')
+LOGIN = re.compile(r'[A-Za-z0-9_-]+(\[bot\])?')      # "_" appears in enterprise-managed accounts
 MAX_REPOS = 50          # trusted repositories read per run
 MAX_BYTES = 200_000     # one trust file
 STAMPS = {'ACCEPT': ('🟢', 'LET IN'), 'PROVISIONAL': ('🟡', 'WAIT'), 'HOLD': ('🔴', 'STOP')}
@@ -57,7 +57,7 @@ def read_trust_file(client, repo):
         raise ValueError(f'{repo}: {FILE} is larger than {MAX_BYTES} bytes')
     try:
         data = json.loads(raw)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:      # RecursionError: absurdly deep nesting
         raise ValueError(f'{repo}: {FILE} is not valid JSON: {exc}') from exc
     if not isinstance(data, dict):
         raise ValueError(f'{repo}: {FILE} must be an object')
@@ -66,9 +66,14 @@ def read_trust_file(client, repo):
     for key, field in (('trusts', 'repo'), ('vouches', 'handle'), ('denounces', 'handle')):
         rows = data.get(key, [])
         if isinstance(rows, list):
-            data[key] = [dict(row, **{'project' if key == 'trusts' else 'handle': str(row.get(field, '')).lower()})
+            name = 'project' if key == 'trusts' else 'handle'
+            # Anything that is not text stays as it is, so validation rejects it (null must not become "none").
+            data[key] = [dict(row, **{name: value.lower() if isinstance(value := row.get(field), str) else value})
                          if isinstance(row, dict) else row for row in rows]
-    return project_from_dict(data, f'{repo}/{FILE}')
+    project = project_from_dict(data, f'{repo}/{FILE}')
+    # A repository listed twice counts once, at its highest weight; thousands of repeats would stall the path search.
+    project.trusts = list({edge.project: edge for edge in sorted(project.trusts, key=lambda e: e.weight)}.values())
+    return project
 
 
 def load_trust(client, repo, max_hops):
@@ -94,13 +99,17 @@ def load_trust(client, repo, max_hops):
                 projects[name] = project
                 following.append(project)
         frontier = following
+    # Edges to repositories we did not read cannot change a verdict, only slow the search down.
+    for project in projects.values():
+        project.trusts = [edge for edge in project.trusts if edge.project in projects]
     return projects, problems
 
 
 def recent_pull_requests(client, author, now):
     """The author's public pull requests from the last two days, for the spray-across-projects alarm."""
     since = (now - timedelta(days=2)).strftime('%Y-%m-%dT%H:%M:%SZ')
-    found = client.get('/search/issues', q=f'author:{author} type:pr created:>={since}', per_page=100)
+    found = client.get('/search/issues', q=f'author:{author} type:pr created:>={since}',
+                       sort='created', per_page=100)
     return [PR(id=str(item['id']), project=item['repository_url'].split('/repos/', 1)[1].lower(),
                author=author.lower(), created_at=item['created_at'], title=item.get('title') or '',
                body='', diff_text='')
@@ -141,7 +150,9 @@ def comment(decision, notes, projects):
     meaning = {'ACCEPT': 'Projects this repository trusts speak up for this author.',
                'PROVISIONAL': 'Not enough is known yet. Review as usual. This is not a rejection.',
                'HOLD': 'Please have a maintainer look closely before doing anything with this.'}[decision.decision]
-    lines = [MARKER, f'### {colour} TrustNet: {word}', '', f'**@{decision.author}**: {meaning}', '',
+    # "@dependabot[bot]" would notify the user called dependabot, so bots are named without the "@".
+    who = decision.author if decision.author.endswith('[bot]') else f'@{decision.author}'
+    lines = [MARKER, f'### {colour} TrustNet: {word}', '', f'**{who}**: {meaning}', '',
              '<details><summary>Why</summary>', '']
     lines += [f'- {text}' for text in decision.reasons + decision.ignored + decision.next_steps + notes]
     lines += ['', f'Trust files read: {len(projects)}. Belief {decision.belief:.2f}, '
@@ -152,19 +163,27 @@ def comment(decision, notes, projects):
 def post(client, repo, number, body):
     """Create the TrustNet comment, or update the one already there."""
     path = f'/repos/{repo}/issues/{number}/comments'
-    for old in client.get(path, per_page=100) or []:
-        if old.get('body', '').startswith(MARKER) and old.get('user', {}).get('type') == 'Bot':
-            return client.send('PATCH', f'/repos/{repo}/issues/comments/{old["id"]}', {'body': body})
+    for page in range(1, 11):
+        found = client.get(path, per_page=100, page=page) or []
+        for old in found:
+            if (old.get('body') or '').startswith(MARKER) and (old.get('user') or {}).get('type') == 'Bot':
+                return client.send('PATCH', f'/repos/{repo}/issues/comments/{old["id"]}', {'body': body})
+        if len(found) < 100:
+            break
     client.send('POST', path, {'body': body})
 
 
 def run_action(client=None):
     """Entry point inside GitHub Actions."""
-    with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as handle:
-        event = json.load(handle)
-    repo, pull = os.environ['GITHUB_REPOSITORY'], event['pull_request']
+    path, repo = os.environ.get('GITHUB_EVENT_PATH'), os.environ.get('GITHUB_REPOSITORY')
+    if not path or not repo:
+        raise ValueError('`action` only runs inside GitHub Actions; try `check --repo OWNER/NAME --author USER`')
+    with open(path, encoding='utf-8') as handle:
+        pull = json.load(handle).get('pull_request')
+    if not pull:
+        raise ValueError('this workflow must be triggered by a pull request event')
     client = client or Client(os.environ.get('GITHUB_TOKEN'))
     decision, notes, projects = judge(client, repo, pull['user']['login'])
     body = comment(decision, notes, projects)
+    print(body)      # first, so the verdict is in the log even if commenting is not allowed
     post(client, repo, int(pull['number']), body)
-    print(body)

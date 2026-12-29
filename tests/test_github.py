@@ -66,3 +66,38 @@ def test_the_comment_is_updated_instead_of_repeated(tmp_path, monkeypatch):
     github.run_action(client)
     assert [(m, p) for m, p, _ in client.sent] == [('PATCH', '/repos/me/tool/issues/comments/3')]
     assert 'LET IN' in client.sent[0][2]['body']
+
+
+@pytest.mark.parametrize('bad', [
+    b'[' * 100_000,
+    {'vouches': [{'handle': None}]},
+    {'vouches': [{'handle': 'asha', 'date': '9999-12-31T23:00:00-05:00'}]},
+])
+def test_a_hostile_friend_file_is_skipped(bad):
+    _, notes, projects = github.judge(Fake({'me/tool': HOME, 'friend/app': bad}), 'me/tool', 'none', now=NOW)
+    assert set(projects) == {'me/tool'} and any('skipped' in n for n in notes)
+
+
+def test_repeated_and_unread_trust_entries_are_dropped():
+    rows = [{'repo': 'friend/app', 'weight': w} for w in (0.1, 0.9, 0.2)] * 500 + [{'repo': 'x/..', 'weight': 1}]
+    decision, notes, projects = github.judge(Fake({'me/tool': {'trusts': rows}, 'friend/app': FRIEND}),
+                                             'me/tool', 'asha', now=NOW)
+    assert [(e.project, e.weight) for e in projects['me/tool'].trusts] == [('friend/app', 0.9)]
+    assert decision.decision == 'ACCEPT' and not any('skipped' in n for n in notes)
+
+
+def test_a_bot_is_not_mentioned_and_an_underscore_login_is_judged():
+    for author, shown in (('dependabot[bot]', '**dependabot[bot]**'), ('asha_corp', '**@asha_corp**')):
+        assert shown in github.comment(*github.judge(Fake({'me/tool': {}}), 'me/tool', author, now=NOW))
+
+
+def test_the_old_comment_is_found_past_the_first_page():
+    class Paged(Fake):
+        def get(self, path, raw=False, **params):
+            if params['page'] == 1:
+                return [{'id': 1, 'body': None, 'user': None}] * 100
+            return [{'id': 2, 'body': github.MARKER, 'user': {'type': 'Bot'}}]
+
+    client = Paged({})
+    github.post(client, 'me/tool', 7, 'new')
+    assert client.sent[0][:2] == ('PATCH', '/repos/me/tool/issues/comments/2')

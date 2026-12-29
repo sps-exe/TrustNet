@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from trustnet.cli import main
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -90,3 +92,29 @@ def test_ablation_command_never_flags_the_reworded_campaign_without_the_model():
         assert data["model_on"]["flagged"] and data["honest_flagged_with_model"] == []
     else:
         assert data["model_on"] is None
+
+
+@pytest.mark.parametrize("argv", [
+    ["action"],
+    ["simulate", "--out", __file__],
+    ["evaluate", "--as", "nope", "--pr", "pr-001", "--network", "examples/network"],
+    ["report", "--viewer", "nope", "--network", "examples/network"],
+])
+def test_bad_input_gives_a_message_not_a_traceback(argv, monkeypatch, capsys):
+    monkeypatch.delenv("GITHUB_EVENT_PATH", raising=False)
+    monkeypatch.chdir(Path(__file__).resolve().parent.parent)
+    with pytest.raises(SystemExit) as stopped:
+        main(argv)
+    assert stopped.value.code == 1 and "Error:" in capsys.readouterr().err
+
+
+def test_a_network_with_naive_times_loads_and_is_scanned_and_a_number_title_is_rejected(tmp_path):
+    (tmp_path / "projects").mkdir()
+    (tmp_path / "projects" / "a.json").write_text('{"id": "a"}')
+    (tmp_path / "accounts.json").write_text("[]")
+    pr = {"id": "1", "project": "a", "author": "x", "created_at": "2026-10-31T12:00:00", "title": "t"}
+    (tmp_path / "prs.json").write_text(json.dumps([pr]))
+    main(["campaigns", "--network", str(tmp_path), "--no-embeddings"])
+    (tmp_path / "prs.json").write_text(json.dumps([dict(pr, title=5)]))
+    with pytest.raises(SystemExit):
+        main(["campaigns", "--network", str(tmp_path), "--no-embeddings"])
