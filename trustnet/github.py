@@ -26,7 +26,7 @@ REPO = re.compile(r'[A-Za-z0-9-]+/(?!\.\.?$)[A-Za-z0-9._-]+')
 LOGIN = re.compile(r'[A-Za-z0-9_-]+(\[bot\])?')      # "_" appears in enterprise-managed accounts
 MAX_REPOS = 50          # trusted repositories read per run
 MAX_BYTES = 200_000     # one trust file
-STAMPS = {'ACCEPT': ('🟢', 'LET IN'), 'PROVISIONAL': ('🟡', 'WAIT'), 'HOLD': ('🔴', 'STOP')}
+STAMPS = {'ACCEPT': ('🟢', 'Approve'), 'PROVISIONAL': ('🟡', 'Review'), 'HOLD': ('🔴', 'Block')}
 
 
 class Client:

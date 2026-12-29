@@ -13,7 +13,7 @@ def test_empty_network_still_renders(tmp_path):
     out = tmp_path / 'report.html'
     render(net, [], [], {}, out)
     html = out.read_text(encoding='utf-8')
-    assert 'run console' in html
+    assert 'Full technical report' in html
     assert 'No repositories in this snapshot.' in html
 
 

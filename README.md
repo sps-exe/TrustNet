@@ -10,7 +10,7 @@ their **own point of view** — what to do with a contributor, and detect coordi
 campaigns across projects. A contributor with no history is treated as **unknown**, never
 as distrusted.
 
-![The TrustNet desk: a visitor, the trust map and a LET IN stamp](docs/desk.png)
+![The TrustNet desk: the front page of the demo](docs/desk.png)
 
 ## In plain words
 
@@ -18,16 +18,11 @@ Someone sends your project some work. Should you let them in?
 
 1. Every project keeps two public lists: people it **vouches** for and people it has **reported**.
 2. You pick which other projects **you** listen to. Their friends count a little less.
-3. TrustNet stamps the visitor: **LET IN** (accept), **WAIT** (a person takes a look) or **STOP** (hold).
+3. TrustNet answers: **Approve**, **Review** (a person takes a look) or **Block**.
 4. Strangers cannot push you around, and a newcomer is never blocked just for being new.
 
-`python -m trustnet report` opens with this as a game: pick a visitor, watch the trust path light up,
-then switch which project you are and see the stamp change. Every stamp comes from the real engine.
-
-**[Play it in your browser](https://sps-exe.github.io/TrustNet/)** (made-up network, nothing to install).
-
-- **Try to cheat it:** send 30 fake accounts at a visitor. A plain vote counter is fooled; TrustNet does not move.
-- **Watch a spam attack:** 36 requests land across 25+ projects and are caught at the 9th.
+**[See it in your browser](https://sps-exe.github.io/TrustNet/)**: four example contributors, a spam attack being
+caught, and 30 fake accounts failing to change an answer. It uses a made-up network.
 
 ![A spam flood caught across many projects](docs/replay.png)
 
@@ -42,7 +37,7 @@ No server, no database, no sign-up. It takes two files:
 2. `.github/workflows/trustnet.yml` ([copy this one](examples/github/trustnet.yml)).
 
 Every 15 minutes or so (or when you press **Run workflow** in the Actions tab), TrustNet checks new pull
-requests and comments **LET IN**, **WAIT** or **STOP** with the reasons.
+requests and comments **Approve**, **Review** or **Block** with the reasons.
 It reads the trust files of the repositories you list (and theirs, up to 3 steps), checks how old the
 account is, and raises the alarm if a new account has opened pull requests in 5 or more repositories
 within 6 hours. It never runs the pull request's code.
@@ -205,7 +200,7 @@ Committed outputs of a real run (with the model) are in [`examples/`](examples/)
 | `lab` | Runs five synthetic attack scenarios (four defended, one failing control); prints naive vs defended decisions |
 | `check --repo OWNER/NAME --author USER` | Judges a real GitHub user from a real repository's `.trustnet.json` |
 | `action` | The same inside GitHub Actions, posting the verdict as a pull request comment |
-| `report` | Writes one offline HTML file: the "Who's at the door?" game, then a searchable explorer of projects, PR decisions with trust paths, campaigns and the lab fixtures |
+| `report` | Writes one offline HTML file: a simple front page, then a searchable explorer of projects, PR decisions with trust paths, campaigns and the lab fixtures |
 
 ---
 
@@ -370,8 +365,7 @@ skipped when Ollama is not running. The proof that the real model was used is in
 
 - **Vouch-file adapter:** A Ghostty-style `+handle` / `-handle` flat-file format is
   sketched in the design but not implemented in the loader.
-- **Every visitor on the map, and dark mode:** The map draws trust rings and paths for one example of each
-  kind of visitor, not for all 217 PRs (those are in the explorer below it). There is one light theme.
+- **Dark mode:** there is one light theme.
 - **Real open-source data:** All networks are simulated or hand-crafted, because no public source
   publishes trust links between projects. The loader reads plain files, so real data could be converted
   to them, but we have not done so.
@@ -415,7 +409,7 @@ trustnet/             Python package
   lab.py              adversarial lab (naive vs defended, five scenarios)
   simulate.py         seeded network generator
   report.py           offline HTML report (searchable explorer)
-  door.py             the "Who's at the door?" game at the top of the report
+  door.py             the front page of the report
   github.py           the check on real repositories and pull request comments
   cli.py, __main__.py command-line interface (python -m trustnet)
 policy.json           every numeric threshold, with a hash printed in outputs

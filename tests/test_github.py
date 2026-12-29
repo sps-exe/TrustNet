@@ -83,7 +83,7 @@ def test_the_comment_is_updated_instead_of_repeated(tmp_path, monkeypatch):
                   comments=[{'id': 3, 'body': github.MARKER + ' old', 'user': {'type': 'Bot'}}])
     github.run_action(client)
     assert [(m, p) for m, p, _ in client.sent] == [('PATCH', '/repos/me/tool/issues/comments/3')]
-    assert 'LET IN' in client.sent[0][2]['body']
+    assert 'Approve' in client.sent[0][2]['body']
 
 
 @pytest.mark.parametrize('bad', [

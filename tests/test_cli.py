@@ -141,7 +141,7 @@ class TestReport:
             _run("report", "--network", str(net_dir), "--out", str(out_html))
             content = out_html.read_text(encoding="utf-8")
             assert "<!DOCTYPE html>" in content
-            assert "<title>TrustNet Report</title>" in content
+            assert "<title>TrustNet: know who is sending you code</title>" in content
 
     def test_report_has_required_sections(self):
         """HTML report must contain all required section IDs."""
@@ -297,5 +297,5 @@ class TestEdgeCases:
             render(net, decisions=[], campaigns=[], lab_results={}, out_path=out_html)
             assert out_html.exists()
             content = out_html.read_text(encoding="utf-8")
-            assert "TrustNet Report" in content
+            assert "Full technical report" in content
 

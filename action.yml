@@ -1,5 +1,5 @@
 name: TrustNet check
-description: Comments LET IN, WAIT or STOP on a pull request, from your repository's own point of view.
+description: Comments Approve, Review or Block on a pull request, from your repository's own point of view.
 branding:
   icon: shield
   color: yellow
