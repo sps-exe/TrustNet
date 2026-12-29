@@ -16,7 +16,10 @@ def test_every_answer_on_the_page_is_the_engines_own_decision():
     prs = {pr.id: pr for pr in net.prs}
     for e in page['examples']:
         assert e['verdict'] == door.STAMPS[evaluate_pr(net, 'proj-01', prs[e['pr']], found).decision]
-        assert len(e['arrows']) == len(e['boxes']) - 1 <= 2
+        assert [step['fn'] for step in e['steps']] == [
+            'load_network()', 'project_trust()', 'detect()', 'evaluate_author()', 'the decision rule']
+        rules = e['steps'][-1]
+        assert rules['rules'][rules['fired']][1] == e['verdict']  # the highlighted rule gives the verdict
     assert [e['verdict'] for e in page['examples']] == ['Approve', 'Review', 'Block', 'Block']
 
 

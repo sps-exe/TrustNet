@@ -21,102 +21,463 @@ section{margin-top:40px}.section-heading{display:flex;justify-content:space-betw
 @media(max-width:560px){header{padding:12px 16px}header nav{display:none}main{padding:18px 14px 50px}.pipeline li{padding:10px}.repo-controls{grid-template-columns:minmax(0,1fr);gap:4px}.repo-heading{align-items:start;flex-direction:column}.repo-card,.campaign-card{padding:14px}.metrics strong{font-size:17px}.pr-list{padding:2px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chevron{transition:none}}
 
-:root{--bg:#fff;--surface:#fff;--ink:#14181f;--muted:#56606e;--line:#dfe3e8;--accent:#1f5eff;--accept:#0f7b4b;--amber:#9a5b00;--red:#c0262d}
-body{background:var(--bg)}header{background:#fff;border-top:0;border-bottom:1px solid var(--line)}
-#front{max-width:960px;margin:auto}
-#front h1{font-size:clamp(32px,5vw,52px);line-height:1.1;letter-spacing:-1.5px;margin:0 0 14px}
-#front h2{font-size:clamp(22px,3vw,28px)}#front h3{font-size:15px}
-#front p{font-size:17px;line-height:1.55}
+:root{color-scheme:dark;--bg:#0c1b3a;--surface:#12264d;--ink:#eaf2ff;--muted:#a9bddd;--line:#33528a;--accent:#63d4ff;--accept:#4ee0a0;--amber:#ffc857;--red:#ff7a85;--soft:#0a1630;--navy:#0a1630;--sun:#ffc857}
+body{background-color:var(--bg);background-image:linear-gradient(#63d4ff12 1px,transparent 1px),linear-gradient(90deg,#63d4ff12 1px,transparent 1px);background-size:32px 32px;color:var(--ink)}
+header{background:#0a1630;border:0;border-bottom:1px solid var(--line)}.brand,.brand span,header nav a{color:var(--ink)!important}.brand .brand-mark{background:var(--accent);color:#06122b!important}header nav a:hover{background:#1b3566}
+#front{max-width:1120px;margin:auto}
+#front h1{font-size:clamp(38px,6.5vw,68px);line-height:1.05;letter-spacing:-2px;margin:6px 0 16px}
+#front h2{font-size:clamp(26px,3.6vw,36px)}#front h3{font-size:18px;margin:34px 0 8px;color:var(--accent)}
+#front p{font-size:17px;line-height:1.6}#front a{color:var(--accent)}
 .accept{color:var(--accept)}.provisional{color:var(--amber)}.hold{color:var(--red)}
-.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:center;margin:16px 0 0}
-.primary{display:inline-block;padding:11px 20px;border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:650;font-size:15px;text-decoration:none;cursor:pointer}
-.comment{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 12px 30px #14181f12}
-.comment figcaption{padding:9px 16px;background:#f5f7f9;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
-.comment div{padding:6px 18px}.comment p{margin:10px 0}#front .comment p{font-size:15px}
-#front .word{font-size:32px;font-weight:750;margin:6px 0}
-.block{margin-top:64px;border-top:1px solid var(--line);padding-top:32px}
-.sub{color:var(--muted)}
+.hero{text-align:center;padding:30px 0 6px}.hero>p{max-width:660px;margin-inline:auto}.hero .tag{font:13px ui-monospace,monospace;color:var(--accent)}
+.hero em{font-style:normal;color:var(--accent)}
+.pipe{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 34px;list-style:none;padding:0;margin:28px 0}
+.pipe li{position:relative;padding:10px 16px;border:1.5px solid var(--accent);border-radius:8px;background:var(--surface);font:600 14px ui-monospace,monospace;animation:pulse 5s infinite}
+.pipe li+li::before{content:'→';position:absolute;left:-25px;color:var(--accent)}
+.pipe li:nth-child(2){animation-delay:1s}.pipe li:nth-child(3){animation-delay:2s}.pipe li:nth-child(4){animation-delay:3s}.pipe li:nth-child(5){animation-delay:4s}
+@keyframes pulse{0%,18%{background:#1f5c94;box-shadow:0 0 22px #63d4ff88}30%,100%{background:var(--surface);box-shadow:none}}
+#front a.primary,.primary{display:inline-block;padding:12px 22px;border:0;border-radius:8px;background:var(--accent);color:#06122b;font-weight:750;font-size:15px;text-decoration:none;cursor:pointer}
+.ghost{display:inline-block;margin-left:10px;padding:11px 20px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-weight:650}
+.block{margin-top:80px}.sub{color:var(--muted)}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-.tab{padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
-.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.chain{display:flex;align-items:center;gap:8px;padding:28px 20px;background:#f5f7f9;border-radius:12px}
-.box{flex:0 1 180px;padding:16px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;text-align:center;font-weight:650;font-size:15px;overflow-wrap:anywhere}
-.box.you{border-color:var(--accent);color:var(--accent)}.box.them{border-color:var(--ink);border-width:2px}
-.arrow{flex:1;min-width:60px;text-align:center;font-size:13px;line-height:1.35;color:var(--muted)}
-.arrow::after{content:'\2192';display:block;font-size:30px;line-height:1;color:#8994a3}
-.arrow span{display:block}
-.result{display:flex;align-items:center;gap:18px;margin-top:12px;padding:16px 20px;border:1.5px solid currentColor;border-radius:12px}
-.result b{font-size:28px}.result span{color:var(--ink);font-size:16px}
-.meter{display:flex;align-items:center;gap:8px;min-height:44px}.meter b{font-size:28px}
-#r-caught{margin-left:12px;padding:5px 14px;border-radius:6px;background:var(--red);color:#fff;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px}
-.grid i{aspect-ratio:1;border-radius:6px;background:#e9edf1;transition:background .25s}
-.grid i.hit{background:#f2b33d}.grid.caught i.hit{background:var(--red)}
-.versus{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.versus>div{border:1px solid var(--line);border-radius:12px;padding:18px 22px}#front .versus p:last-child{font-size:14px;color:var(--muted);margin:0}
-#front .note{margin-top:40px;font-size:13px;color:var(--muted)}
-.full{margin-top:40px;border-top:1px solid var(--line);padding-top:18px}.full>summary{font-weight:700;font-size:17px;cursor:pointer}
-.full .proof{margin-top:24px;border-top:0;padding-top:0}
+.tab{padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-weight:650;font-size:14px;cursor:pointer}
+.tab[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#06122b}#run{margin-left:auto}
+.incoming{padding:12px 16px;border:1px dashed var(--accent);border-radius:10px;font-size:15px!important;overflow-wrap:anywhere}.incoming span{font:12px ui-monospace,monospace;color:var(--accent);margin-right:10px}
+.trace{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+.trace figure{margin:0;position:sticky;top:12px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px}
+.trace svg{width:100%;max-height:none;display:block}
+svg .edge{fill:none;stroke:#3a5a92;stroke-width:2}
+.example.lit svg .edge.hot{stroke:var(--accent);stroke-width:5;stroke-dasharray:1;animation:draw 1.4s .7s both}
+.example.lit svg .edge.good{stroke:var(--accept);animation-delay:2s}.example.lit svg .edge.bad{stroke:var(--red);animation-delay:2s}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+svg .n circle{fill:var(--surface);stroke:#6f8fc4;stroke-width:2}
+svg .n text{fill:var(--ink);font:600 16px ui-monospace,monospace;text-anchor:middle}
+svg text.w,svg .n text.w{fill:var(--muted);font:14px ui-monospace,monospace;text-anchor:middle}
+svg .n.you circle{fill:var(--accent);stroke:#fff}svg .n.hot circle{stroke:var(--accent);stroke-width:4}
+svg .n.good circle{fill:#13694a;stroke:var(--accept);stroke-width:4}svg .n.bad circle{fill:#7a2530;stroke:var(--red);stroke-width:4}
+svg .n.unknown circle{stroke:var(--amber);stroke-width:4;stroke-dasharray:6 6}
+.verdict{display:flex;flex-direction:column;gap:4px;margin-top:8px;padding:14px;border:2px solid currentColor;border-radius:10px;text-align:center;opacity:.12;transition:opacity .4s,transform .4s;transform:scale(.97)}
+.verdict b{font-size:40px;line-height:1.1}.verdict span{color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.example.done .verdict{opacity:1;transform:none}
+.steps,.flow{list-style:none;padding:0;margin:0}
+.step{margin-bottom:10px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;opacity:.28;transition:opacity .35s,border-color .35s}
+.step.on{opacity:1;border-color:var(--accent)}
+.step-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.step-head i,.flow i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#06122b;font:800 13px ui-monospace,monospace}
+.step-head code{width:100%;padding-left:34px;color:var(--accent);font-size:12px}.step-head small{color:var(--muted)}
+.log,.rules{list-style:none;margin:8px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;font:12px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
+.rules li{display:flex;justify-content:space-between;gap:10px;padding:2px 8px;border-radius:6px}.rules .skipped{opacity:.4}.rules .fired{background:var(--accent);color:#06122b;font-weight:800}
+.code{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}.code summary{padding:11px 14px;cursor:pointer;font-weight:650;font-size:14px;color:var(--accent)}
+#front pre{margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font:12px/1.65 ui-monospace,Consolas,monospace;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.code pre{max-height:420px;border-top:1px solid var(--line)}
+.compare{display:grid;grid-template-columns:1fr 130px 1fr;gap:12px;align-items:center;margin:12px 0}
+.compare article{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;align-self:stretch}.compare small{color:var(--muted);font:11px ui-monospace,monospace}.compare b{display:block;margin:4px 0;font-size:14px}#front .compare p{font-size:12px;line-height:1.5;margin:0;color:var(--muted)}
+.score{text-align:center;border:2px dashed var(--line);border-radius:50%;width:112px;height:112px;margin:auto;display:flex;flex-direction:column;justify-content:center}.score b{font-size:28px}.score span{font-size:11px;color:var(--muted)}.score.hot{border:3px solid var(--red)}
+.live{display:grid;grid-template-columns:minmax(230px,.7fr) minmax(0,1.3fr);gap:18px;margin-top:14px}
+#checks{list-style:none;margin:0;padding:0}#checks li{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:13px}#checks b{font:800 22px ui-monospace,monospace}
+#checks li.ok{border-color:var(--accept);background:#123f3a}#checks li.ok b::after{content:' ✓';color:var(--accept)}
+.meter{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:38px}.meter b{font-size:28px}
+#r-caught{margin-left:12px;padding:4px 14px;border-radius:6px;background:var(--red);color:#22060a;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:6px}
+.grid i{aspect-ratio:1;border-radius:6px;background:var(--surface);border:1px solid var(--line);transition:background .25s}
+.grid i.hit{background:var(--amber);border-color:var(--amber)}.grid.caught i.hit{background:var(--red);border-color:var(--red)}
+.feed{list-style:none;margin:12px 0 0;padding:8px 10px;background:var(--soft);border-radius:8px;min-height:92px;font:11px/1.9 ui-monospace,monospace;color:var(--muted)}.feed li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.formula{border:1px solid var(--line)}
+.swarm{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.swarm i{width:18px;height:18px;border-radius:50%;background:var(--red);animation:blink 1.6s infinite alternate}.swarm i:nth-child(3n){animation-delay:.5s}.swarm i:nth-child(3n+1){animation-delay:1s}
+@keyframes blink{to{opacity:.25}}
+.versus,.split{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.versus>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-width:0}.versus h3{margin-top:0!important}
+#front .word{font-size:30px;font-weight:800;margin:8px 0 0}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}.flow li{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}.flow b{display:block;margin:8px 0 4px}.flow span{font-size:13px;color:var(--muted)}
+.split figure{margin:0;min-width:0}.split figcaption{font-size:13px;color:var(--muted);margin-bottom:8px}
+.comment{padding:4px 16px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px}#front .comment p{font-size:14px}#front .comment .word{font-size:20px}
+.stack{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0}.stack li{padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.stack b{display:block}.stack span{font-size:12px;color:var(--muted)}
+#front .note{margin-top:50px;font-size:13px;color:var(--muted);text-align:center}
+.full{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}.full>summary{font-weight:700;font-size:17px;cursor:pointer}
+.full .proof{margin-top:24px}
 .full :is(.pipeline li,.repo-controls,.repo-card,.campaign-card,.table-wrap,.repo-menu,.callout,.decision,.pr-record,.repo-trigger,.repo-count,.badge,input){border-width:1px!important;border-color:var(--line);box-shadow:none!important}
-.full .pipeline li,.full .repo-controls{background:#f5f7f9!important;color:var(--ink)}
-.full .repo-trigger{background:#fff}.full .callout{background:#fff}.full thead th{background:#f5f7f9;color:var(--ink)}
-.full h2{font-size:22px}.full h3,.full .repo-heading h3{font-size:17px}.full .eyebrow{color:var(--muted)}
-.full .badge.provisional{background:#fff3d6;color:var(--amber)}.full .repo-card .pr-record:hover,.full .repo-card .pr-record[open]{background:#f5f7f9}
-.full .repo-heading>.badge{background:#f5f7f9;color:var(--ink)}
-@media(max-width:700px){.hero,.versus{grid-template-columns:1fr}.chain{flex-direction:column}.box{flex:none;width:100%;box-sizing:border-box}.arrow::after{content:'\2193'}.result{flex-direction:column;gap:4px;text-align:center}}
+.full :is(.pipeline li,.repo-controls,.repo-trigger,.repo-count,.callout,.repo-menu,input){background:var(--surface)!important;color:var(--ink)!important}
+.full :is(.repo-card,.pr-record,.decision,.badge){color:var(--ink)}.full .badge.accept{background:#13694a}.full .badge.provisional{background:#7a5a12;color:#fff}.full .badge.hold{background:#8d2a36}
+.full :is(.repo-option,.repo-option strong,.repo-option small){color:var(--ink)}.full .repo-option[aria-selected=true],.full .repo-option:hover{background:#1f4380}
+.full h2{font-size:22px}.full h3,.full .repo-heading h3{font-size:17px}
+@media(max-width:860px){.trace,.live,.split{grid-template-columns:minmax(0,1fr)}.trace figure{position:static}.flow{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.compare,.versus,.flow{grid-template-columns:minmax(0,1fr)}.pipe{flex-direction:column;align-items:center;gap:26px}.pipe li+li::before{content:'↓';left:50%;top:-25px}.ghost{margin:10px 0 0}#run{margin-left:0}}
+@media(max-width:620px){svg .n text{font-size:23px}svg text.w,svg .n text.w{font-size:19px}}
+@media(prefers-reduced-motion:reduce){.pipe li,.swarm i,.example.lit svg .edge{animation:none!important}}
 </style></head><body>
-    <header><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">T</span>TrustNet</a><nav aria-label="Page sections"><a href="#examples">How it decides</a><a href="#spam">Spam</a><a href="https://github.com/sps-exe/TrustNet">GitHub</a></nav></header>
+    <header><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">T</span>TrustNet</a><nav aria-label="Page sections"><a href="#examples">How it decides</a><a href="#spam">Spam</a><a href="#fakes">Fake accounts</a><a href="#bot">The bot</a><a href="https://github.com/sps-exe/TrustNet">GitHub</a></nav></header>
     <main id="top"><div id="front">
-<section class="hero"><div><h1>Know who is sending you code.</h1>
-<p>TrustNet is a GitHub bot. For every new pull request it tells the maintainer:
-<b class="accept">Approve</b>, <b class="provisional">Review</b> or <b class="hold">Block</b>.</p>
-<a class="primary" href="https://github.com/sps-exe/TrustNet#use-it-on-your-own-repository">Add it to your repository</a></div>
-<figure class="comment"><figcaption>What you see on GitHub</figcaption><div><p class="by"><b>TrustNet bot</b> commented</p>
-<p class="word accept">Approve</p><p><b>@zach-r080</b>: A project you trust speaks up for them.</p></div></figure></section>
-<section class="block" id="examples"><h2>How it decides</h2>
-<p class="sub">You choose which projects you trust. TrustNet asks them what they know. Pick a person:</p>
-<div class="tabs" role="group" aria-label="Pick a person"><button type="button" class="tab" aria-pressed="true" data-case="0">Known contributor</button><button type="button" class="tab" aria-pressed="false" data-case="1">New contributor</button><button type="button" class="tab" aria-pressed="false" data-case="2">Spam account</button><button type="button" class="tab" aria-pressed="false" data-case="3">Reported user</button></div><div class="example" data-panel="0"><div class="chain"><div class="box you">Your project</div><div class="arrow"><span>trusts</span></div><div class="box">flux-link</div><div class="arrow"><span>vouches for</span></div><div class="box them">zach-r080</div></div><div class="result accept"><b>Approve</b><span>A project you trust speaks up for them.</span></div></div><div class="example" data-panel="1" hidden><div class="chain"><div class="box you">Your project</div><div class="arrow"><span>trusts</span></div><div class="box">Projects you trust</div><div class="arrow"><span>know nothing about</span></div><div class="box them">newcomer-07</div></div><div class="result provisional"><b>Review</b><span>Nobody knows them yet, so a person looks first. New is not the same as bad.</span></div></div><div class="example" data-panel="2" hidden><div class="chain"><div class="box you">Your project</div><div class="arrow"><span>got a request from</span></div><div class="box them">bot-00</div><div class="arrow"><span>who is part of 36 look-alike requests to</span></div><div class="box">25 other projects</div></div><div class="result hold"><b>Block</b><span>The same request was sent to many projects at once.</span></div></div><div class="example" data-panel="3" hidden><div class="chain"><div class="box you">Your project</div><div class="arrow"><span>has reported</span></div><div class="box them">malicious-actor</div></div><div class="result hold"><b>Block</b><span>You reported them yourself.</span></div></div></section>
-<section class="block" id="spam"><h2>Spam is caught across projects</h2>
-<p class="sub">Each square is a project. One project sees only one or two requests; together they show a pattern.</p>
+<section class="hero"><p class="tag">Built at Hacktoberfest 2026</p><h1>Know who is sending you code.</h1>
+<p>TrustNet is a GitHub bot. For every new pull request it tells the maintainer
+<b class="accept">Approve</b>, <b class="provisional">Review</b> or <b class="hold">Block</b>, by asking the projects
+<em>you</em> trust what they know about that person.</p>
+<ol class="pipe"><li>Pull request</li><li>Trust files</li><li>Trust paths</li><li>Spam check</li><li>Verdict</li></ol>
+<a class="primary" href="#examples">See how it works</a>
+<a class="ghost" href="https://github.com/sps-exe/TrustNet">Code on GitHub</a></section>
+<section class="block" id="examples"><h2>Press run, watch it decide</h2>
+<p class="sub">Four different people open a pull request. Each gets the same five steps.</p>
+<div class="tabs" role="group" aria-label="Pick a person"><button type="button" class="tab" aria-pressed="true" data-case="0">Known contributor</button><button type="button" class="tab" aria-pressed="false" data-case="1">New contributor</button><button type="button" class="tab" aria-pressed="false" data-case="2">Spam account</button><button type="button" class="tab" aria-pressed="false" data-case="3">Reported user</button><button type="button" id="run" class="primary">Run again</button></div>
+<div class="example" data-panel="0">
+<p class="incoming"><span>New pull request</span> <b>@zach-r080</b> “add: CI in proj-05”</p>
+<div class="trace"><figure><svg viewBox="0 0 600 440" role="img" aria-label="Trust links behind this decision"><path class="edge " pathLength="1" d="M70 180L290 55"/><text class="w" x="202" y="96">0.78</text><path class="edge " pathLength="1" d="M70 180L290 285"/><text class="w" x="202" y="234">0.35</text><path class="edge " pathLength="1" d="M70 180L290 375"/><text class="w" x="202" y="288">0.74</text><path class="edge hot" pathLength="1" d="M70 180L290 180"/><text class="w" x="202" y="171">trust 0.79</text><path class="edge hot good" pathLength="1" d="M290 180L530 180"/><text class="w" x="434" y="171">vouches</text><g class="n "><circle cx="290" cy="55" r="26"/><text x="290" y="101">meta-net</text></g><g class="n "><circle cx="290" cy="285" r="26"/><text x="290" y="331">open-api</text></g><g class="n "><circle cx="290" cy="375" r="26"/><text x="290" y="421">smart-ops</text></g><g class="n you"><circle cx="70" cy="180" r="26"/><text x="70" y="226">Your project</text><text class="w" x="70" y="244">proj-01</text></g><g class="n hot"><circle cx="290" cy="180" r="26"/><text x="290" y="226">flux-link</text><text class="w" x="290" y="244">proj-02</text></g><g class="n good"><circle cx="530" cy="180" r="26"/><text x="530" y="226">@zach-r080</text></g></svg><figcaption class="verdict accept"><b>Approve</b><span>belief 0.73 is at least 0.5</span></figcaption></figure>
+<ol class="steps"><li class="step"><div class="step-head"><i>1</i><strong>Read the public trust files</strong><code>load_network() <small>loaders.py</small></code></div><ul class="log"><li>39 projects, 238 accounts loaded</li><li>@zach-r080: account 2168 days old</li><li>7 project(s) have a record about @zach-r080</li></ul></li><li class="step"><div class="step-head"><i>2</i><strong>How much do you trust who is speaking?</strong><code>project_trust() <small>trust.py</small></code></div><ul class="log"><li>proj-01 → proj-02: 0.79 = 0.79</li><li>proj-01 → proj-02 → proj-26: 0.79 × 0.71 × 0.6^1 = 0.34</li><li>proj-06: no path within 3 steps, so trust = 0 (ignored)</li><li>proj-11: no path within 3 steps, so trust = 0 (ignored)</li><li>and 3 more, worked out the same way</li></ul></li><li class="step"><div class="step-head"><i>3</i><strong>Is this part of a spam flood?</strong><code>detect() <small>campaigns.py</small></code></div><ul class="log"><li>no: compared with 216 other requests, not in any flagged group</li></ul></li><li class="step"><div class="step-head"><i>4</i><strong>Add up belief and disbelief</strong><code>evaluate_author() <small>trust.py</small></code></div><ul class="log"><li>vouched by proj-02 (strength 0.63, path proj-01 &gt; proj-02)</li><li>vouched by proj-26 (strength 0.27, path proj-01 &gt; proj-02 &gt; proj-26)</li><li>belief  b = 1 − Π(1 − 0.8 × trust) = 0.73</li><li>disbelief  d (same sum over reports) = 0.00</li><li>uncertainty  1 − b − d = 0.27</li></ul></li><li class="step"><div class="step-head"><i>5</i><strong>First rule that matches wins</strong><code>the decision rule <small>policy.json</small></code></div><ul class="rules"><li class="skipped"><span>if in a spam flood</span><b>Block</b></li><li class="skipped"><span>if d ≥ 0.5 and d &gt; b</span><b>Block</b></li><li class="fired"><span>if b ≥ 0.5</span><b>Approve</b></li><li class="skipped"><span>if otherwise</span><b>Review</b></li></ul></li></ol></div></div><div class="example" data-panel="1" hidden>
+<p class="incoming"><span>New pull request</span> <b>@newcomer-07</b> “remove: tests in proj-16”</p>
+<div class="trace"><figure><svg viewBox="0 0 600 440" role="img" aria-label="Trust links behind this decision"><path class="edge " pathLength="1" d="M70 180L290 55"/><text class="w" x="202" y="96">0.79</text><path class="edge " pathLength="1" d="M70 180L290 285"/><text class="w" x="202" y="234">0.78</text><path class="edge " pathLength="1" d="M70 180L290 375"/><text class="w" x="202" y="288">0.35</text><g class="n "><circle cx="290" cy="55" r="26"/><text x="290" y="101">flux-link</text></g><g class="n "><circle cx="290" cy="285" r="26"/><text x="290" y="331">meta-net</text></g><g class="n "><circle cx="290" cy="375" r="26"/><text x="290" y="421">open-api</text></g><g class="n you"><circle cx="70" cy="180" r="26"/><text x="70" y="226">Your project</text><text class="w" x="70" y="244">proj-01</text></g><g class="n unknown"><circle cx="530" cy="180" r="26"/><text x="530" y="226">@newcomer-07</text><text class="w" x="530" y="244">no links</text></g></svg><figcaption class="verdict provisional"><b>Review</b><span>unknown to the projects this viewer trusts: provisional review, not a rejection</span></figcaption></figure>
+<ol class="steps"><li class="step"><div class="step-head"><i>1</i><strong>Read the public trust files</strong><code>load_network() <small>loaders.py</small></code></div><ul class="log"><li>39 projects, 238 accounts loaded</li><li>@newcomer-07: account 24 days old</li><li>0 project(s) have a record about @newcomer-07</li></ul></li><li class="step"><div class="step-head"><i>2</i><strong>How much do you trust who is speaking?</strong><code>project_trust() <small>trust.py</small></code></div><ul class="log"><li>nobody has said anything, so there is no path to follow</li></ul></li><li class="step"><div class="step-head"><i>3</i><strong>Is this part of a spam flood?</strong><code>detect() <small>campaigns.py</small></code></div><ul class="log"><li>no: compared with 216 other requests, not in any flagged group</li></ul></li><li class="step"><div class="step-head"><i>4</i><strong>Add up belief and disbelief</strong><code>evaluate_author() <small>trust.py</small></code></div><ul class="log"><li>belief  b = 1 − Π(1 − 0.8 × trust) = 0.00</li><li>disbelief  d (same sum over reports) = 0.00</li><li>uncertainty  1 − b − d = 1.00</li></ul></li><li class="step"><div class="step-head"><i>5</i><strong>First rule that matches wins</strong><code>the decision rule <small>policy.json</small></code></div><ul class="rules"><li class="skipped"><span>if in a spam flood</span><b>Block</b></li><li class="skipped"><span>if d ≥ 0.5 and d &gt; b</span><b>Block</b></li><li class="skipped"><span>if b ≥ 0.5</span><b>Approve</b></li><li class="fired"><span>if otherwise</span><b>Review</b></li></ul></li></ol></div></div><div class="example" data-panel="2" hidden>
+<p class="incoming"><span>New pull request</span> <b>@bot-00</b> “Add error handling to request module”</p>
+<div class="trace"><figure><svg viewBox="0 0 600 440" role="img" aria-label="Trust links behind this decision"><path class="edge " pathLength="1" d="M70 180L290 55"/><text class="w" x="202" y="96">0.79</text><path class="edge " pathLength="1" d="M70 180L290 285"/><text class="w" x="202" y="234">0.78</text><path class="edge " pathLength="1" d="M70 180L290 375"/><text class="w" x="202" y="288">0.35</text><g class="n "><circle cx="290" cy="55" r="26"/><text x="290" y="101">flux-link</text></g><g class="n "><circle cx="290" cy="285" r="26"/><text x="290" y="331">meta-net</text></g><g class="n "><circle cx="290" cy="375" r="26"/><text x="290" y="421">open-api</text></g><g class="n you"><circle cx="70" cy="180" r="26"/><text x="70" y="226">Your project</text><text class="w" x="70" y="244">proj-01</text></g><g class="n bad"><circle cx="530" cy="180" r="26"/><text x="530" y="226">@bot-00</text><text class="w" x="530" y="244">spam flood</text></g></svg><figcaption class="verdict hold"><b>Block</b><span>member of a flagged spam campaign</span></figcaption></figure>
+<ol class="steps"><li class="step"><div class="step-head"><i>1</i><strong>Read the public trust files</strong><code>load_network() <small>loaders.py</small></code></div><ul class="log"><li>39 projects, 238 accounts loaded</li><li>@bot-00: account 1 days old</li><li>0 project(s) have a record about @bot-00</li></ul></li><li class="step"><div class="step-head"><i>2</i><strong>How much do you trust who is speaking?</strong><code>project_trust() <small>trust.py</small></code></div><ul class="log"><li>nobody has said anything, so there is no path to follow</li></ul></li><li class="step"><div class="step-head"><i>3</i><strong>Is this part of a spam flood?</strong><code>detect() <small>campaigns.py</small></code></div><ul class="log"><li>yes: one of 36 look-alike requests in 25 projects</li><li>campaign score 1.00 (flagged at 0.6)</li></ul></li><li class="step"><div class="step-head"><i>4</i><strong>Add up belief and disbelief</strong><code>evaluate_author() <small>trust.py</small></code></div><ul class="log"><li>belief  b = 1 − Π(1 − 0.8 × trust) = 0.00</li><li>disbelief  d (same sum over reports) = 0.00</li><li>uncertainty  1 − b − d = 1.00</li></ul></li><li class="step"><div class="step-head"><i>5</i><strong>First rule that matches wins</strong><code>the decision rule <small>policy.json</small></code></div><ul class="rules"><li class="fired"><span>if in a spam flood</span><b>Block</b></li><li class="skipped"><span>if d ≥ 0.5 and d &gt; b</span><b>Block</b></li><li class="skipped"><span>if b ≥ 0.5</span><b>Approve</b></li><li class="skipped"><span>if otherwise</span><b>Review</b></li></ul></li></ol></div></div><div class="example" data-panel="3" hidden>
+<p class="incoming"><span>New pull request</span> <b>@malicious-actor</b> “Security patch and dependency update”</p>
+<div class="trace"><figure><svg viewBox="0 0 600 440" role="img" aria-label="Trust links behind this decision"><path class="edge " pathLength="1" d="M70 180L290 55"/><text class="w" x="202" y="96">0.79</text><path class="edge " pathLength="1" d="M70 180L290 285"/><text class="w" x="202" y="234">0.78</text><path class="edge " pathLength="1" d="M70 180L290 375"/><text class="w" x="202" y="288">0.35</text><path class="edge hot bad" pathLength="1" d="M70 180L530 180"/><text class="w" x="346" y="171">reports</text><g class="n "><circle cx="290" cy="55" r="26"/><text x="290" y="101">flux-link</text></g><g class="n "><circle cx="290" cy="285" r="26"/><text x="290" y="331">meta-net</text></g><g class="n "><circle cx="290" cy="375" r="26"/><text x="290" y="421">open-api</text></g><g class="n you"><circle cx="70" cy="180" r="26"/><text x="70" y="226">Your project</text><text class="w" x="70" y="244">proj-01</text></g><g class="n bad"><circle cx="530" cy="180" r="26"/><text x="530" y="226">@malicious-actor</text></g></svg><figcaption class="verdict hold"><b>Block</b><span>disbelief 0.80 is at least 0.5 and above belief 0.00</span></figcaption></figure>
+<ol class="steps"><li class="step"><div class="step-head"><i>1</i><strong>Read the public trust files</strong><code>load_network() <small>loaders.py</small></code></div><ul class="log"><li>39 projects, 238 accounts loaded</li><li>@malicious-actor: account 198 days old</li><li>1 project(s) have a record about @malicious-actor</li></ul></li><li class="step"><div class="step-head"><i>2</i><strong>How much do you trust who is speaking?</strong><code>project_trust() <small>trust.py</small></code></div><ul class="log"><li>proj-01 is you: trust = 1.00</li></ul></li><li class="step"><div class="step-head"><i>3</i><strong>Is this part of a spam flood?</strong><code>detect() <small>campaigns.py</small></code></div><ul class="log"><li>no: compared with 216 other requests, not in any flagged group</li></ul></li><li class="step"><div class="step-head"><i>4</i><strong>Add up belief and disbelief</strong><code>evaluate_author() <small>trust.py</small></code></div><ul class="log"><li>denounced by proj-01 (strength 0.80, path proj-01)</li><li>belief  b = 1 − Π(1 − 0.8 × trust) = 0.00</li><li>disbelief  d (same sum over reports) = 0.80</li><li>uncertainty  1 − b − d = 0.20</li></ul></li><li class="step"><div class="step-head"><i>5</i><strong>First rule that matches wins</strong><code>the decision rule <small>policy.json</small></code></div><ul class="rules"><li class="skipped"><span>if in a spam flood</span><b>Block</b></li><li class="fired"><span>if d ≥ 0.5 and d &gt; b</span><b>Block</b></li><li class="skipped"><span>if b ≥ 0.5</span><b>Approve</b></li><li class="skipped"><span>if otherwise</span><b>Review</b></li></ul></li></ol></div></div>
+<details class="code"><summary>Read the real code: project_trust()</summary><pre>def project_trust(net, viewer, target, policy=None):
+    &quot;&quot;&quot;Return (trust, path): how much `viewer` trusts project `target`, and the path used.
+
+    trust = product of edge weights * decay^(hops-1) along the single best path.
+    At most max_hops hops; a result below min_trust counts as no trust: (0.0, []).
+    The best path wins; paths are never added together, so fake nodes add nothing.
+    &quot;&quot;&quot;
+    cfg = _cfg(policy)[&quot;trust&quot;]
+    if viewer == target:
+        return 1.0, [viewer]
+    best = None  # (key, value, path); the smaller key wins
+
+    def walk(path, product):
+        nonlocal best
+        project = net.projects.get(path[-1])
+        if project is None or len(path) - 1 &gt;= cfg[&quot;max_hops&quot;]:
+            return
+        for edge in project.trusts:
+            if edge.project in path:  # simple paths only, so cycles end
+                continue
+            hops = len(path)
+            new_product = product * edge.weight
+            value = new_product * cfg[&quot;decay&quot;] ** (hops - 1)
+            if value &lt;= 0 or value &lt; cfg[&quot;min_trust&quot;]:
+                continue  # more hops can only lower it
+            new_path = path + [edge.project]
+            if edge.project == target:
+                key = (-round(value, 12), hops, new_path)  # best value, then fewer hops, then name order
+                if best is None or key &lt; best[0]:
+                    best = (key, value, new_path)
+            else:
+                walk(new_path, new_product)
+
+    walk([viewer], 1.0)
+    return (best[1], best[2]) if best else (0.0, [])
+</pre></details><details class="code"><summary>Read the real code: evaluate_author()</summary><pre>def evaluate_author(net, viewer, handle, campaign_handles=frozenset(), now=None, policy=None, pr_id=None,
+                    advisories=(), flagged_handles=frozenset(), behavior_handles=frozenset()):
+    &quot;&quot;&quot;Decide what `viewer` should do with `handle`.
+
+    belief b    = 1 - prod(1 - vouch_weight * T)      over the strongest top_k trusted vouchers
+    disbelief d = 1 - prod(1 - vouch_weight * T * e)  over trusted, unexpired denouncers
+                  (e = 1 with an evidence link, no_evidence_factor without)
+    HOLD if d &gt;= hold_threshold and d &gt; b, else ACCEPT if b &gt;= accept_threshold, else PROVISIONAL.
+    T = project_trust(viewer, source); records from sources below min_trust are ignored, so an author
+    that no trusted project has spoken about is unknown (PROVISIONAL), never HOLD. A member of a
+    flagged campaign is HOLD. A project that vouched for a flagged campaign account has its other vouches
+    discounted by flagged_endorser_factor (flagged_handles: every account flagged anywhere).
+    A behavior flag (behavior_handles: one new account across many projects, whatever the text) holds the
+    author unless trusted projects already vouch for them strongly enough to ACCEPT.
+    &quot;&quot;&quot;
+    cfg = _cfg(policy)
+    trust_cfg, decision_cfg = cfg[&quot;trust&quot;], cfg[&quot;decision&quot;]
+    now = parse_time(now) if now is not None else datetime.now(timezone.utc)
+    ignored, vouches, denounces = [], [], []
+    # A campaign advisory counts only if its issuer is a project this viewer trusts.
+    advisory_trust = [(a, *project_trust(net, viewer, a[&quot;issuer&quot;], cfg)) for a in advisories]
+    flagged_accounts = (set(flagged_handles) | set(campaign_handles)
+                        | {name for a, t, _ in advisory_trust if t &gt;= trust_cfg[&quot;min_trust&quot;]
+                           for c in a[&quot;campaigns&quot;] for name in c[&quot;authors&quot;]})
+    for pid in sorted(net.projects):
+        project = net.projects[pid]
+        vouched = [v for v in project.vouches if v.handle == handle]
+        denounced = [d for d in project.denounces if d.handle == handle]
+        if not vouched and not denounced:
+            continue
+        trust, path = project_trust(net, viewer, pid, cfg)
+        if trust &lt; trust_cfg[&quot;min_trust&quot;]:
+            kinds = &quot; and &quot;.join(kind for kind, present in ((&quot;vouch&quot;, vouched), (&quot;denounce&quot;, denounced)) if present)
+            ignored.append(f&quot;ignored: source not trusted: {pid} ({kinds})&quot;)
+            continue
+        if vouched:
+            strength = trust_cfg[&quot;vouch_weight&quot;] * trust
+            if handle not in flagged_accounts and any(v.handle in flagged_accounts for v in project.vouches):
+                strength *= trust_cfg[&quot;flagged_endorser_factor&quot;]
+                ignored.append(f&quot;discounted: {pid} also vouched for a flagged campaign account&quot;)
+            vouches.append((strength, pid, path))
+        if denounced:
+            active = [d for d in denounced if d.expires is None or parse_time(d.expires) &gt; now]
+            if not active:
+                ignored.append(f&quot;ignored: expired denounce from {pid}&quot;)
+                continue
+            factor = 1.0 if any(d.evidence_url for d in active) else trust_cfg[&quot;no_evidence_factor&quot;]
+            if factor &lt; 1.0:
+                ignored.append(f&quot;halved: no evidence link in denounce from {pid}&quot;)
+            denounces.append((trust_cfg[&quot;vouch_weight&quot;] * trust * factor, pid, path))
+
+    k = trust_cfg[&quot;top_k&quot;]
+    belief, used_vouches, extra_vouches = _combine(vouches, k)
+    disbelief, used_denounces, extra_denounces = _combine(denounces, k)
+    for _, pid, _ in extra_vouches + extra_denounces:
+        ignored.append(f&quot;not counted: {pid} is beyond the strongest {k} sources&quot;)
+    uncertainty = max(0.0, 1 - belief - disbelief)
+
+    advised, advisory_paths = [], []
+    for advisory, trust, path in advisory_trust:
+        hits = [c[&quot;id&quot;] for c in advisory[&quot;campaigns&quot;] if handle in c[&quot;authors&quot;]]
+        if not hits:
+            continue
+        issuer = advisory[&quot;issuer&quot;]
+        if trust &lt; trust_cfg[&quot;min_trust&quot;]:
+            ignored.append(f&quot;ignored: advisory from {issuer} (source not trusted)&quot;)
+            continue
+        advised.append(f&quot;listed in campaign advisory {hits[0]} from {issuer} (trust {trust:.2f}, path {&#x27; &gt; &#x27;.join(path)})&quot;)
+        advisory_paths.append(path)
+
+    behavior_hold = handle in behavior_handles and belief &lt; decision_cfg[&quot;accept_threshold&quot;]
+    if handle in behavior_handles and not behavior_hold:
+        ignored.append(f&quot;behavior flag overridden: vouched by trusted projects (belief {belief:.2f})&quot;)
+
+    reasons = [f&quot;vouched by {pid} (strength {c:.2f}, path {&#x27; &gt; &#x27;.join(path)})&quot; for c, pid, path in used_vouches]
+    reasons += [f&quot;denounced by {pid} (strength {c:.2f}, path {&#x27; &gt; &#x27;.join(path)})&quot; for c, pid, path in used_denounces]
+    in_campaign = handle in campaign_handles or bool(advised) or behavior_hold
+    if in_campaign:
+        decision = &quot;HOLD&quot;
+        if handle in campaign_handles:
+            reasons.append(&quot;member of a flagged spam campaign&quot;)
+        if behavior_hold:
+            reasons.append(&quot;new account opened PRs in many projects within a few hours (behavior flag, any text)&quot;)
+        reasons += advised
+    elif disbelief &gt;= decision_cfg[&quot;hold_threshold&quot;] and disbelief &gt; belief:
+        decision = &quot;HOLD&quot;
+        reasons.append(f&quot;disbelief {disbelief:.2f} is at least {decision_cfg[&#x27;hold_threshold&#x27;]} and above belief {belief:.2f}&quot;)
+    elif belief &gt;= decision_cfg[&quot;accept_threshold&quot;]:
+        decision = &quot;ACCEPT&quot;
+        reasons.append(f&quot;belief {belief:.2f} is at least {decision_cfg[&#x27;accept_threshold&#x27;]}&quot;)
+    else:
+        decision = &quot;PROVISIONAL&quot;
+        reasons.append(&quot;unknown to the projects this viewer trusts: provisional review, not a rejection&quot;
+                       if not used_vouches and not used_denounces else
+                       f&quot;belief {belief:.2f} is below {decision_cfg[&#x27;accept_threshold&#x27;]}: provisional review&quot;)
+    next_steps = (_next_steps(net, viewer, handle, belief, {pid for _, pid, _ in vouches}, cfg)
+                  if decision == &quot;PROVISIONAL&quot; else [])
+    return Decision(pr_id=pr_id, viewer=viewer, author=handle, decision=decision, belief=belief,
+                    disbelief=disbelief, uncertainty=uncertainty, reasons=reasons,
+                    paths=[path for _, _, path in used_vouches + used_denounces] + advisory_paths,
+                    ignored=ignored, in_campaign=in_campaign, next_steps=next_steps)
+</pre></details></section><section class="block" id="spam"><h2>How it catches spam across projects</h2>
+<p class="sub">One project sees a single normal-looking request. The pattern only shows when you look across projects.</p>
+<h3>Step 1. Turn each request into numbers and compare them</h3>
+<p>Each title, description and change becomes a vector (TF-IDF, plus the open model <code>nomic-embed-text</code> when
+Ollama is running). Cosine similarity says how alike two are, from 0 to 1.</p>
+<div class="compare"><article><small>Request A · proj-04</small><b>Improve exception handling in networking</b><p>This pull request introduces robust exception handling to the networking module. The change improves reliability by catching network timeout exception…</p></article><div class="score hot"><b>0.85</b><span>≥ 0.85: linked</span></div><article><small>Request B · proj-08</small><b>Add error handling to request module</b><p>This pull request introduces robust exception handling to the networking module. The change improves reliability by catching network timeout exception…</p></article></div>
+<div class="compare"><article><small>Request A · proj-04</small><b>Improve exception handling in networking</b><p>This pull request introduces robust exception handling to the networking module. The change improves reliability by catching network timeout exception…</p></article><div class="score"><b>0.03</b><span>not linked</span></div><article><small>Ordinary request · proj-01</small><b>remove: lint in proj-01</b><p>This PR removes lint for proj-01. Motivation: improve code quality and maintainability. Changes are backwards compatible and include unit tests.…</p></article></div>
+<h3>Step 2. A linked group must pass all four checks</h3>
 <button type="button" id="r-play" class="primary">Play the attack</button>
-<p class="meter" aria-live="polite"><b id="r-count">0</b> requests <span id="r-caught" hidden>Caught</span></p>
-<div id="r-grid" class="grid"></div>
-<script type="application/json" id="replay-data">{"caught": 9, "prs": [{"project": "proj-30", "author": "bot-00", "title": "Add error handling to request module", "minute": 0}, {"project": "proj-06", "author": "bot-01", "title": "Improve exception handling in networking", "minute": 3}, {"project": "proj-09", "author": "bot-02", "title": "Fix timeout handling in requests", "minute": 6}, {"project": "proj-28", "author": "bot-03", "title": "Add robust error handling", "minute": 9}, {"project": "proj-05", "author": "bot-05", "title": "Add error handling to request module", "minute": 15}, {"project": "proj-02", "author": "bot-06", "title": "Improve exception handling in networking", "minute": 18}, {"project": "proj-20", "author": "bot-07", "title": "Fix timeout handling in requests", "minute": 22}, {"project": "proj-23", "author": "bot-08", "title": "Add robust error handling", "minute": 25}, {"project": "proj-22", "author": "bot-09", "title": "Enhance error management in requests", "minute": 28}, {"project": "proj-08", "author": "bot-10", "title": "Add error handling to request module", "minute": 31}, {"project": "proj-10", "author": "bot-11", "title": "Improve exception handling in networking", "minute": 34}, {"project": "proj-16", "author": "bot-12", "title": "Fix timeout handling in requests", "minute": 37}, {"project": "proj-14", "author": "bot-13", "title": "Add robust error handling", "minute": 41}, {"project": "proj-18", "author": "bot-14", "title": "Enhance error management in requests", "minute": 44}, {"project": "proj-01", "author": "bot-15", "title": "Add error handling to request module", "minute": 47}, {"project": "proj-24", "author": "bot-16", "title": "Improve exception handling in networking", "minute": 50}, {"project": "proj-25", "author": "bot-17", "title": "Fix timeout handling in requests", "minute": 53}, {"project": "proj-07", "author": "bot-18", "title": "Add robust error handling", "minute": 56}, {"project": "proj-03", "author": "bot-19", "title": "Enhance error management in requests", "minute": 60}, {"project": "proj-12", "author": "bot-00", "title": "Add error handling to request module", "minute": 63}, {"project": "proj-04", "author": "bot-01", "title": "Improve exception handling in networking", "minute": 66}, {"project": "proj-27", "author": "bot-02", "title": "Fix timeout handling in requests", "minute": 69}, {"project": "proj-29", "author": "bot-03", "title": "Add robust error handling", "minute": 72}, {"project": "proj-13", "author": "bot-04", "title": "Enhance error management in requests", "minute": 75}, {"project": "proj-30", "author": "bot-05", "title": "Add error handling to request module", "minute": 78}, {"project": "proj-06", "author": "bot-06", "title": "Improve exception handling in networking", "minute": 82}, {"project": "proj-09", "author": "bot-07", "title": "Fix timeout handling in requests", "minute": 85}, {"project": "proj-28", "author": "bot-08", "title": "Add robust error handling", "minute": 88}, {"project": "proj-15", "author": "bot-09", "title": "Enhance error management in requests", "minute": 91}, {"project": "proj-05", "author": "bot-10", "title": "Add error handling to request module", "minute": 94}, {"project": "proj-02", "author": "bot-11", "title": "Improve exception handling in networking", "minute": 97}, {"project": "proj-20", "author": "bot-12", "title": "Fix timeout handling in requests", "minute": 101}, {"project": "proj-23", "author": "bot-13", "title": "Add robust error handling", "minute": 104}, {"project": "proj-08", "author": "bot-15", "title": "Add error handling to request module", "minute": 110}, {"project": "proj-10", "author": "bot-16", "title": "Improve exception handling in networking", "minute": 113}, {"project": "proj-16", "author": "bot-17", "title": "Fix timeout handling in requests", "minute": 116}]}</script></section><section class="block"><h2>Fake accounts cannot swing it</h2>
-<p class="sub">30 brand-new accounts all accuse <b>zach-r080</b>, a contributor you trust.</p>
-<div class="versus"><div><h3>Counting votes</h3><p class="word hold">Block</p><p>Every account counts, so the fakes win.</p></div>
-<div><h3>TrustNet</h3><p class="word accept">Approve</p><p>You never chose to listen to them.</p></div></div></section>
-<p class="note">These examples use a made-up network. Every answer above comes from the real TrustNet code.</p>
+<div class="live"><ul id="checks"><li id="c-prs"><span>linked requests, need 8+</span><b>0</b></li><li id="c-projects"><span>different projects, need 5+</span><b>0</b></li><li id="c-minutes"><span>minutes from first to last, limit 360</span><b>0</b></li><li id="c-young"><span>accounts under 14 days old, need 70%+</span><b>0</b></li></ul><div><p class="meter"><b id="r-count">0</b> requests received <span id="r-caught" hidden>Caught</span></p>
+<div id="r-grid" class="grid"></div><ul id="r-feed" class="feed" aria-live="polite"></ul></div></div>
+<h3>Step 3. Score the group</h3>
+<pre class="formula">score = 0.4 × min(1, requests / 20) + 0.3 × min(1, projects / 10) + 0.3 × share of new accounts
+      = 1.00      flagged at 0.60 or more → every new account in it is blocked</pre>
+<details class="code"><summary>Read the real code: detect()</summary><pre>def detect(net, use_embeddings=True):
+    &quot;&quot;&quot;Keep qualifying connected components; age share counts distinct authors.
+
+    A component&#x27;s full time span must fit the policy window. For repeat authors,
+    account age is measured at their earliest PR in the component.
+    &quot;&quot;&quot;
+    from .models import Campaign
+
+    policy, policy_hash = campaign_policy()
+    prs = sorted(net.prs, key=lambda pr: str(pr.id))
+    if not prs:
+        return []
+    keyword, embedding = similarity_matrices([pr_text(pr) for pr in prs], use_embeddings)
+    embedding_used = embedding is not None
+    parents = list(range(len(prs)))
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    for i in range(len(prs)):
+        for j in range(i):
+            if (keyword[i, j] &gt;= policy[&quot;similarity_threshold&quot;]
+                    or (embedding_used and embedding[i, j] &gt;= policy[&quot;embedding_threshold&quot;])):
+                parents[root(i)] = root(j)
+    groups = {}
+    for i, pr in enumerate(prs):
+        groups.setdefault(root(i), []).append(pr)
+
+    found = []
+    for group in groups.values():
+        projects = sorted({pr.project for pr in group})
+        if len(group) &lt; policy[&quot;min_prs&quot;] or len(projects) &lt; policy[&quot;min_projects&quot;]:
+            continue
+        times = [_time(pr.created_at) for pr in group]
+        hours = (max(times) - min(times)).total_seconds() / 3600
+        if hours &gt; policy[&quot;window_hours&quot;]:
+            continue
+        first_pr = {}
+        for pr, when in zip(group, times):
+            first_pr[pr.author] = min(first_pr.get(pr.author, when), when)
+        young_authors = set()
+        for author, when in first_pr.items():
+            account = net.accounts.get(author)
+            if account is not None:
+                age = (when - _time(account.created_at)).total_seconds() / 86400
+                if 0 &lt;= age &lt; policy[&quot;young_days&quot;]:
+                    young_authors.add(author)
+        share = len(young_authors) / len(first_pr)
+        if share &lt; policy[&quot;min_young_share&quot;]:
+            continue
+        score = (policy[&quot;size_weight&quot;] * min(1, len(group) / policy[&quot;size_scale&quot;])
+                 + policy[&quot;projects_weight&quot;] * min(1, len(projects) / policy[&quot;projects_scale&quot;])
+                 + policy[&quot;young_weight&quot;] * share)
+        # Similar text alone must not sweep in established accounts: only new accounts are campaign members.
+        ids = [pr.id for pr in group if pr.author in young_authors]
+        link_rule = f&quot;keyword similarity &gt;= {policy[&#x27;similarity_threshold&#x27;]}&quot;
+        if embedding_used:
+            link_rule += f&quot; or model similarity &gt;= {policy[&#x27;embedding_threshold&#x27;]}&quot;
+        identifier = sha256(json.dumps(ids).encode()).hexdigest()[:12]
+        minutes = round(hours * 60)
+        found.append(Campaign(
+            id=f&quot;campaign-{identifier}&quot;, pr_ids=ids, projects=projects,
+            authors=sorted(young_authors), score=score, flagged=score &gt;= policy[&quot;flag_threshold&quot;],
+            evidence=[f&quot;{len(group)} PRs, {len(projects)} projects, {minutes // 60}h{minutes % 60:02d}m window, &quot;
+                      f&quot;{share:.0%} accounts under {policy[&#x27;young_days&#x27;]} days&quot;,
+                      f&quot;Connected by {link_rule}; embedding_used={str(embedding_used).lower()}&quot;,
+                      f&quot;policy_hash={policy_hash}&quot;],
+            embedding_used=embedding_used,
+        ))
+    return found + detect_fanout(net, policy, policy_hash)
+</pre></details>
+<script type="application/json" id="replay-data">{"caught": 9, "prs": [{"project": "proj-30", "author": "bot-00", "title": "Add error handling to request module", "young": true, "minute": 0}, {"project": "proj-06", "author": "bot-01", "title": "Improve exception handling in networking", "young": true, "minute": 3}, {"project": "proj-09", "author": "bot-02", "title": "Fix timeout handling in requests", "young": true, "minute": 6}, {"project": "proj-28", "author": "bot-03", "title": "Add robust error handling", "young": true, "minute": 9}, {"project": "proj-05", "author": "bot-05", "title": "Add error handling to request module", "young": true, "minute": 15}, {"project": "proj-02", "author": "bot-06", "title": "Improve exception handling in networking", "young": true, "minute": 18}, {"project": "proj-20", "author": "bot-07", "title": "Fix timeout handling in requests", "young": true, "minute": 22}, {"project": "proj-23", "author": "bot-08", "title": "Add robust error handling", "young": true, "minute": 25}, {"project": "proj-22", "author": "bot-09", "title": "Enhance error management in requests", "young": true, "minute": 28}, {"project": "proj-08", "author": "bot-10", "title": "Add error handling to request module", "young": true, "minute": 31}, {"project": "proj-10", "author": "bot-11", "title": "Improve exception handling in networking", "young": true, "minute": 34}, {"project": "proj-16", "author": "bot-12", "title": "Fix timeout handling in requests", "young": true, "minute": 37}, {"project": "proj-14", "author": "bot-13", "title": "Add robust error handling", "young": true, "minute": 41}, {"project": "proj-18", "author": "bot-14", "title": "Enhance error management in requests", "young": true, "minute": 44}, {"project": "proj-01", "author": "bot-15", "title": "Add error handling to request module", "young": true, "minute": 47}, {"project": "proj-24", "author": "bot-16", "title": "Improve exception handling in networking", "young": true, "minute": 50}, {"project": "proj-25", "author": "bot-17", "title": "Fix timeout handling in requests", "young": true, "minute": 53}, {"project": "proj-07", "author": "bot-18", "title": "Add robust error handling", "young": true, "minute": 56}, {"project": "proj-03", "author": "bot-19", "title": "Enhance error management in requests", "young": true, "minute": 60}, {"project": "proj-12", "author": "bot-00", "title": "Add error handling to request module", "young": true, "minute": 63}, {"project": "proj-04", "author": "bot-01", "title": "Improve exception handling in networking", "young": true, "minute": 66}, {"project": "proj-27", "author": "bot-02", "title": "Fix timeout handling in requests", "young": true, "minute": 69}, {"project": "proj-29", "author": "bot-03", "title": "Add robust error handling", "young": true, "minute": 72}, {"project": "proj-13", "author": "bot-04", "title": "Enhance error management in requests", "young": true, "minute": 75}, {"project": "proj-30", "author": "bot-05", "title": "Add error handling to request module", "young": true, "minute": 78}, {"project": "proj-06", "author": "bot-06", "title": "Improve exception handling in networking", "young": true, "minute": 82}, {"project": "proj-09", "author": "bot-07", "title": "Fix timeout handling in requests", "young": true, "minute": 85}, {"project": "proj-28", "author": "bot-08", "title": "Add robust error handling", "young": true, "minute": 88}, {"project": "proj-15", "author": "bot-09", "title": "Enhance error management in requests", "young": true, "minute": 91}, {"project": "proj-05", "author": "bot-10", "title": "Add error handling to request module", "young": true, "minute": 94}, {"project": "proj-02", "author": "bot-11", "title": "Improve exception handling in networking", "young": true, "minute": 97}, {"project": "proj-20", "author": "bot-12", "title": "Fix timeout handling in requests", "young": true, "minute": 101}, {"project": "proj-23", "author": "bot-13", "title": "Add robust error handling", "young": true, "minute": 104}, {"project": "proj-08", "author": "bot-15", "title": "Add error handling to request module", "young": true, "minute": 110}, {"project": "proj-10", "author": "bot-16", "title": "Improve exception handling in networking", "young": true, "minute": 113}, {"project": "proj-16", "author": "bot-17", "title": "Fix timeout handling in requests", "young": true, "minute": 116}], "need": {"min_prs": 8, "min_projects": 5, "window_hours": 6, "min_young_share": 0.7, "young_days": 14}}</script></section><section class="block" id="fakes"><h2>Why fake accounts do not work</h2>
+<p class="sub">30 new accounts all report <b>@zach-r080</b>, a contributor you trust.</p>
+<div class="swarm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="versus"><div><h3>Counting votes</h3><pre>for: 7   against: 30
+7 − 30 = -23</pre><p class="word hold">Block</p></div>
+<div><h3>TrustNet</h3><pre>no path from you to any fake
+trust = 0  &lt;  0.25  → ignored ×30
+b = 0.73   d = 0.00</pre><p class="word accept">Approve</p></div></div>
+<p>Weight comes from <b>your</b> trust list, not from how many accounts shout.</p></section><section class="block" id="bot"><h2>What happens on real GitHub</h2>
+<p class="sub">This is the product. It runs on this project's own repository.</p><ol class="flow"><li><i>1</i><b>Pull request opens</b><span>Someone sends code to your repository.</span></li><li><i>2</i><b>GitHub Actions starts</b><span>A timer runs <code>python -m trustnet action</code>. No server.</span></li><li><i>3</i><b>Reads trust files</b><span>Your <code>.trustnet.json</code>, then those of projects you list, 3 steps deep.</span></li><li><i>4</i><b>Asks the GitHub API</b><span>Account age, and pull requests opened across repositories in the last 2 days.</span></li><li><i>5</i><b>Decides</b><span><code>evaluate_author()</code>, the same function traced above.</span></li><li><i>6</i><b>Comments</b><span>Approve, Review or Block, with the reasons.</span></li></ol>
+<div class="split"><figure><figcaption>.trustnet.json, the only thing you write</figcaption><pre>{
+  "trusts":   [{"repo": "friend/project", "weight": 0.9}],
+  "vouches":  [{"handle": "asha", "date": "2026-12-01"}],
+  "denounces": []
+}</pre></figure>
+<figure><figcaption>A real comment from <a href="https://github.com/sps-exe/TrustNet/pull/1">pull request 1</a></figcaption>
+<div class="comment"><p><b>github-actions</b> bot</p><p class="word accept">TrustNet: Approve</p><p><b>@sps-exe</b>: Projects this repository trusts speak up for this author.</p>
+<pre>vouched by sps-exe/trustnet (strength 0.80)
+belief 0.80 is at least 0.5
+Trust files read: 1</pre></div></figure></div>
+<details class="code"><summary>Read the real code: judge(), the check on real GitHub</summary><pre>def judge(client, repo, author, now=None):
+    &quot;&quot;&quot;Return (Decision, notes, projects) for `author` as seen by `repo`.&quot;&quot;&quot;
+    if not REPO.fullmatch(repo) or not LOGIN.fullmatch(author):
+        raise ValueError(f&#x27;not a repository and a GitHub user: {repo!r}, {author!r}&#x27;)
+    now = now or datetime.now(timezone.utc)
+    policy = load_policy()[0]
+    projects, notes = load_trust(client, repo, int(policy[&#x27;trust&#x27;][&#x27;max_hops&#x27;]))
+    handle = author.lower()
+    account = client.get(f&#x27;/users/{author}&#x27;)
+    net = Network(projects=projects)
+    if account and account.get(&#x27;created_at&#x27;):
+        net.accounts[handle] = Account(handle=handle, created_at=account[&#x27;created_at&#x27;])
+        notes.append(f&#x27;the account is {(now - parse_time(account[&quot;created_at&quot;])).days} days old&#x27;)
+    flagged = False
+    try:
+        net.prs = recent_pull_requests(client, author, now)
+        settings, digest = campaign_policy()
+        flagged = any(c.flagged for c in detect_fanout(net, settings, digest))
+        repos = len({pr.project for pr in net.prs})
+        notes.append(f&#x27;{len(net.prs)} pull requests in {repos} repositories in the last two days&#x27;)
+    except requests.RequestException as exc:
+        notes.append(&#x27;recent pull requests could not be checked&#x27;)
+        print(exc, file=sys.stderr)
+    decision = evaluate_author(net, repo.lower(), handle, now=now,
+                               behavior_handles=frozenset([handle]) if flagged else frozenset())
+    return decision, notes, projects
+</pre></details></section>
+<section class="block" id="stack"><h2>What it is built with</h2><ul class="stack">
+<li><b>Python</b><span>the whole engine</span></li><li><b>scikit-learn</b><span>TF-IDF and cosine similarity</span></li>
+<li><b>nomic-embed-text</b><span>open model, run locally with Ollama</span></li><li><b>GitHub Actions + REST API</b><span>the bot</span></li>
+<li><b>pytest</b><span>230+ tests in CI</span></li></ul></section>
+<p class="note">The examples use a made-up network. Each trace was produced by the TrustNet functions named beside it
+when this page was built; the buttons replay it.</p>
 <script>
 (() => {
-const tabs = document.querySelectorAll('.tab');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tabs = document.querySelectorAll('.tab'), panels = document.querySelectorAll('.example');
+let current = 0, timers = [];
+function run() {
+  timers.forEach(clearTimeout);
+  timers = [];
+  const panel = panels[current], steps = panel.querySelectorAll('.step');
+  panel.classList.remove('lit', 'done');
+  steps.forEach(s => s.classList.remove('on'));
+  void panel.offsetWidth;
+  panel.classList.add('lit');
+  const gap = still ? 0 : 750;
+  steps.forEach((s, i) => timers.push(setTimeout(() => s.classList.add('on'), gap * (i + 1))));
+  timers.push(setTimeout(() => panel.classList.add('done'), gap * (steps.length + 1)));
+}
 tabs.forEach(tab => tab.addEventListener('click', () => {
+  current = +tab.dataset.case;
   tabs.forEach(t => t.setAttribute('aria-pressed', String(t === tab)));
-  document.querySelectorAll('.example').forEach(p => p.hidden = p.dataset.panel !== tab.dataset.case);
+  panels.forEach(p => p.hidden = p.dataset.panel !== tab.dataset.case);
+  run();
 }));
+document.getElementById('run').addEventListener('click', run);
+const watch = new IntersectionObserver(seen => {
+  if (seen.some(s => s.isIntersecting)) { run(); watch.disconnect(); }
+}, {threshold: 0.15});
+watch.observe(document.getElementById('examples'));
+
 const source = document.getElementById('replay-data');
 if (!source) return;
-const R = JSON.parse(source.textContent), grid = document.getElementById('r-grid');
+const R = JSON.parse(source.textContent), grid = document.getElementById('r-grid'), feed = document.getElementById('r-feed');
 const play = document.getElementById('r-play'), caught = document.getElementById('r-caught');
 const tiles = {};
-for (const id of [...new Set(R.prs.map(p => p.project))].sort()) tiles[id] = grid.appendChild(document.createElement('i'));
+for (const id of [...new Set(R.prs.map(p => p.project))].sort()) {
+  tiles[id] = grid.appendChild(document.createElement('i'));
+  tiles[id].title = id;
+}
+const check = (key, text, ok) => {
+  const row = document.getElementById('c-' + key);
+  row.lastChild.textContent = text;
+  row.className = ok ? 'ok' : '';
+};
 let timer = null;
 play.addEventListener('click', () => {
   clearInterval(timer);
   grid.classList.remove('caught');
   Object.values(tiles).forEach(t => t.className = '');
+  feed.replaceChildren();
   caught.hidden = true;
   let i = 0;
   const step = () => {
-    tiles[R.prs[i++].project].className = 'hit';
+    const pr = R.prs[i++], seen = R.prs.slice(0, i);
+    tiles[pr.project].className = 'hit';
+    const projects = new Set(seen.map(p => p.project)).size, young = seen.filter(p => p.young).length / i;
     document.getElementById('r-count').textContent = i;
+    check('prs', i, i >= R.need.min_prs);
+    check('projects', projects, projects >= R.need.min_projects);
+    check('minutes', pr.minute, pr.minute <= R.need.window_hours * 60);
+    check('young', Math.round(young * 100) + '%', young >= R.need.min_young_share);
+    const line = document.createElement('li');
+    line.textContent = pr.project + '  @' + pr.author + '  ' + pr.title;
+    feed.prepend(line);
+    while (feed.children.length > 4) feed.lastChild.remove();
     if (i === R.caught) { grid.classList.add('caught'); caught.hidden = false; }
     if (i === R.prs.length) { clearInterval(timer); play.textContent = 'Play again'; }
   };
   step();
-  timer = setInterval(step, 140);
+  timer = setInterval(step, 260);
 });
 })();
-</script></div><details class="full"><summary>Full technical report</summary><p class="muted">Every project, request and rule behind the examples above. Run 29 Dec 2026 · 20:04 UTC, rules 4a6d377bcefb.</p><section class="run-summary proof"><div><p class="eyebrow">NETWORK SNAPSHOT</p><h2>All the evidence</h2><p>Everything the answers above are based on. These four cards are the steps the engine ran.</p></div><ol class="pipeline">
+</script></div><details class="full"><summary>Full technical report</summary><p class="muted">Every project, request and rule behind the examples above. Run 29 Dec 2026 · 20:20 UTC, rules 4a6d377bcefb.</p><section class="run-summary proof"><div><p class="eyebrow">NETWORK SNAPSHOT</p><h2>All the evidence</h2><p>Everything the answers above are based on. These four cards are the steps the engine ran.</p></div><ol class="pipeline">
     <li><b>1 · Load snapshot</b><span>39 repos · 238 accounts · 217 PRs</span></li>
     <li><b>2 · Find coordination</b><span>1 campaign groups · 36 linked PRs · TF-IDF only</span></li>
     <li><b>3 · Evaluate PRs</b><span>217 decisions as proj-01 · 89 ACCEPT · 91 PROVISIONAL · 37 HOLD</span></li>
