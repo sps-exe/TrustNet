@@ -26,7 +26,8 @@ def _embedding_matrix(texts):
             response = requests.post(
                 "http://localhost:11434/api/embed",
                 json={"model": "nomic-embed-text", "input": texts[start:start + BATCH]},
-                timeout=(2, 30),
+                # Ollama is on this machine, so a slow connect means it is not running (Windows waits 2s).
+                timeout=(0.3, 30),
             )
             response.raise_for_status()
             # Verified locally: /api/embed returned {"embeddings": [[float, ...], ...]},

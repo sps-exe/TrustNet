@@ -12,7 +12,7 @@ def test_empty_network_still_renders(tmp_path):
     net = SimpleNamespace(projects={}, accounts={}, prs=[])
     out = tmp_path / 'report.html'
     render(net, [], [], {}, out)
-    html = out.read_text()
+    html = out.read_text(encoding='utf-8')
     assert 'run console' in html
     assert 'No repositories in this snapshot.' in html
 
@@ -24,7 +24,7 @@ def test_report_shows_real_run_pipeline_repositories_and_cases(tmp_path):
     lab = run_lab(use_embeddings=False)
     out = tmp_path / 'report.html'
     render(net, decisions, campaigns, lab, out)
-    html = out.read_text()
+    html = out.read_text(encoding='utf-8')
     for topic in ('Repository explorer', 'Campaign findings', 'What the defenses do', 'Load snapshot', 'Find coordination', 'Evaluate PRs'):
         assert topic in html
     assert 'repo-trigger' in html
@@ -45,7 +45,7 @@ def test_report_escapes_input_and_includes_paths(tmp_path):
     decision.author = '<script>alert(1)</script>'
     out = tmp_path / 'report.html'
     render(net, [decision], [], {}, out)
-    html = out.read_text()
+    html = out.read_text(encoding='utf-8')
     assert '<script>alert(1)</script>' not in html
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in html
     assert 'Contributing trust paths' in html
@@ -60,6 +60,6 @@ def test_behavior_flags_do_not_claim_text_detection(tmp_path):
     decisions = [evaluate_pr(net, 'proj-01', pr, campaigns) for pr in net.prs]
     out = tmp_path / 'report.html'
     render(net, decisions, campaigns, {}, out)
-    html = out.read_text()
+    html = out.read_text(encoding='utf-8')
     assert 'Behavior only · text model not used' in html
     assert 'TF-IDF only · embedding model not used' not in html

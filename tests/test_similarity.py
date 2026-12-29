@@ -30,7 +30,7 @@ def test_real_api_contract_and_elementwise_max(monkeypatch):
     assert matrix[0, 1] == pytest.approx(1)
     post.assert_called_once_with('http://localhost:11434/api/embed',
         json={'model': 'nomic-embed-text', 'input': ['repair login validation', 'secure user authentication']},
-        timeout=(2, 30))
+        timeout=(0.3, 30))
 
 
 @pytest.mark.parametrize('payload', [{}, {'embeddings': [[1, 2]]},

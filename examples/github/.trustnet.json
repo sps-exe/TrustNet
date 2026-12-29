@@ -1,0 +1,16 @@
+{
+  "trusts": [
+    {
+      "repo": "your-friend/their-project",
+      "weight": 0.9
+    }
+  ],
+  "vouches": [
+    {
+      "handle": "a-contributor-you-know",
+      "date": "2026-12-01",
+      "evidence_url": "https://github.com/you/project/pull/1"
+    }
+  ],
+  "denounces": []
+}

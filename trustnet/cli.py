@@ -18,11 +18,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 from trustnet import ablation as _ablation_mod
 from trustnet import fanout_demo as _fanout_mod
+from trustnet import github as _github
 from trustnet.advisory import build_advisory, load_advisory
 from trustnet.loaders import load_network, load_policy
 from trustnet import trust as _trust_mod
@@ -65,6 +67,19 @@ def _print_decision(d) -> None:
         print(f"    Path to trust: {'; '.join(d.next_steps)}")
     if getattr(d, "in_campaign", False):
         print("    \033[31m*** FLAGGED CAMPAIGN MEMBER ***\033[0m")
+
+
+# ---------------------------------------------------------------------------
+# Commands on real GitHub
+# ---------------------------------------------------------------------------
+
+def cmd_check(args: argparse.Namespace) -> None:
+    client = _github.Client(os.environ.get("GITHUB_TOKEN"))
+    try:
+        print(_github.comment(*_github.judge(client, args.repo, args.author)))
+    except (ValueError, OSError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
 
 
 # ---------------------------------------------------------------------------
@@ -295,6 +310,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    # ---- check ----
+    p_chk = sub.add_parser("check", help="Judge a real GitHub user from a real repository's trust file")
+    p_chk.add_argument("--repo", required=True, metavar="OWNER/NAME")
+    p_chk.add_argument("--author", required=True, metavar="USER")
+
+    sub.add_parser("action", help="Run inside GitHub Actions and comment on the pull request")
+
     # ---- simulate ----
     p_sim = sub.add_parser("simulate", help="Generate a synthetic trust network")
     p_sim.add_argument("--projects", type=int, default=30, metavar="N",
@@ -375,9 +397,14 @@ def _build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list | None = None) -> None:
     """Entry point. Called by trustnet/__main__.py."""
+    for stream in (sys.stdout, sys.stderr):  # Windows consoles default to a code page without arrows
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = _build_parser()
     args = parser.parse_args(argv)
     dispatch = {
+        "check":     cmd_check,
+        "action":    lambda args: _github.run_action(),
         "simulate":  cmd_simulate,
         "evaluate":  cmd_evaluate,
         "campaigns": cmd_campaigns,

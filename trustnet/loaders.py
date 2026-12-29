@@ -36,7 +36,7 @@ def load_policy(path=None):
     """Return (policy dict, 12-hex hash of its canonical JSON). The hash goes in every output."""
     path = Path(path) if path else POLICY_PATH
     try:
-        policy = json.loads(path.read_text())
+        policy = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"{path}: cannot read policy: {exc}") from exc
     for section, keys in _RULES.items():
@@ -56,7 +56,7 @@ def load_policy(path=None):
 
 def _read(path):
     try:
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise ValueError(f"{path.name}: cannot read: {exc}") from exc
 
@@ -101,19 +101,25 @@ def _project(path):
     pid = _text(data, "id", path.name)
     if pid != path.stem:
         raise ValueError(f"{path.name}: id '{pid}' must match the file name")
+    return project_from_dict(data, path.name)
+
+
+def project_from_dict(data, name):
+    """Validate one trust record; `name` is used in error messages."""
+    pid = _text(data, "id", name)
     trusts, vouches, denounces = [], [], []
-    for i, row in enumerate(_rows(data.get("trusts", []), f"{path.name}: trusts")):
-        where = f"{path.name}: trusts[{i}]"
+    for i, row in enumerate(_rows(data.get("trusts", []), f"{name}: trusts")):
+        where = f"{name}: trusts[{i}]"
         weight = row.get("weight")
         if not _number(weight) or not 0 <= weight <= 1:
             raise ValueError(f"{where}: 'weight' must be a number from 0 to 1")
         trusts.append(Trust(project=_text(row, "project", where), weight=weight))
-    for i, row in enumerate(_rows(data.get("vouches", []), f"{path.name}: vouches")):
-        where = f"{path.name}: vouches[{i}]"
+    for i, row in enumerate(_rows(data.get("vouches", []), f"{name}: vouches")):
+        where = f"{name}: vouches[{i}]"
         vouches.append(Vouch(handle=_text(row, "handle", where), date=_time(row, "date", where),
                              evidence_url=_optional(row, "evidence_url", where)))
-    for i, row in enumerate(_rows(data.get("denounces", []), f"{path.name}: denounces")):
-        where = f"{path.name}: denounces[{i}]"
+    for i, row in enumerate(_rows(data.get("denounces", []), f"{name}: denounces")):
+        where = f"{name}: denounces[{i}]"
         denounces.append(Denounce(handle=_text(row, "handle", where), reason_code=_text(row, "reason_code", where),
                                   evidence_url=_optional(row, "evidence_url", where),
                                   date=_time(row, "date", where), expires=_time(row, "expires", where)))

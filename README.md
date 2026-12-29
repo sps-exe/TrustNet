@@ -1,14 +1,60 @@
 # TrustNet
 
-[![CI](https://github.com/piyush-1603/TrustNet/actions/workflows/ci.yml/badge.svg)](https://github.com/piyush-1603/TrustNet/actions/workflows/ci.yml)
+[![CI](https://github.com/sps-exe/TrustNet/actions/workflows/ci.yml/badge.svg)](https://github.com/sps-exe/TrustNet/actions/workflows/ci.yml)
 
 > **Decentralized Trust Network for Open-Source Contributions**
-> Team Sophons · Hacktoberfest 2026 Hack Day, Sonipat · Problem 7
+> Built at the **Hacktoberfest 2026** Hack Day, Sonipat, by Team Sophons (Problem 7)
 
 TrustNet lets open-source projects share vouch and denounce records, decide — each from
 their **own point of view** — what to do with a contributor, and detect coordinated spam
 campaigns across projects. A contributor with no history is treated as **unknown**, never
 as distrusted.
+
+![The TrustNet desk: a visitor, the trust map and a LET IN stamp](docs/desk.png)
+
+## In plain words
+
+Someone sends your project some work. Should you let them in?
+
+1. Every project keeps two public lists: people it **vouches** for and people it has **reported**.
+2. You pick which other projects **you** listen to. Their friends count a little less.
+3. TrustNet stamps the visitor: **LET IN** (accept), **WAIT** (a person takes a look) or **STOP** (hold).
+4. Strangers cannot push you around, and a newcomer is never blocked just for being new.
+
+`python -m trustnet report` opens with this as a game: pick a visitor, watch the trust path light up,
+then switch which project you are and see the stamp change. Every stamp comes from the real engine.
+
+**[Play it in your browser](https://sps-exe.github.io/TrustNet/)** (made-up network, nothing to install).
+
+- **Try to cheat it:** send 30 fake accounts at a visitor. A plain vote counter is fooled; TrustNet does not move.
+- **Watch a spam attack:** 36 requests land across 25+ projects and are caught at the 9th.
+
+![A spam flood caught across many projects](docs/replay.png)
+
+## Use it on your own repository
+
+No server, no database, no sign-up. It takes two files:
+
+1. `.trustnet.json` in your repository's root: who you trust, who you vouch for, who you report
+   ([example](examples/github/.trustnet.json)).
+2. `.github/workflows/trustnet.yml` ([copy this one](examples/github/trustnet.yml)).
+
+When someone opens a pull request, TrustNet comments **LET IN**, **WAIT** or **STOP** with the reasons.
+It reads the trust files of the repositories you list (and theirs, up to 3 steps), checks how old the
+account is, and raises the alarm if a new account has opened pull requests in 5 or more repositories
+within 6 hours. It never runs the pull request's code.
+
+Try it from a terminal (the repository needs a `.trustnet.json`):
+
+```bash
+python -m trustnet check --repo OWNER/NAME --author USERNAME
+```
+
+Set `GITHUB_TOKEN` if GitHub says you are asking too often.
+
+It does not compare pull request *text* across GitHub; that detector still runs only on files.
+
+---
 
 **Results at a glance** (simulated network, seed 42, reproducible with the commands below)
 
@@ -19,7 +65,7 @@ as distrusted.
 | Reworded spam (`ablation`) | 12 of 12 found with the model on, 0 found with it off; 0 of 30 ordinary PRs flagged |
 | Attack lab (`lab`) | 4 of 5 attacks defended; the 5th (a compromised trusted project) is a failing control, reported as such |
 | Newcomers | No history means PROVISIONAL (human review), never HOLD |
-| Tests | 213 pass in CI (1 more needs Ollama); every command in this README is exercised |
+| Tests | 221 pass in CI (1 more needs Ollama); every command in this README is exercised |
 
 All figures come from synthetic data. They are regression results, not evidence of general attack resistance.
 
@@ -53,6 +99,8 @@ All figures come from synthetic data. They are regression results, not evidence 
 
 ## Table of contents
 
+- [In plain words](#in-plain-words)
+- [Use it on your own repository](#use-it-on-your-own-repository)
 - [What makes TrustNet different](#what-makes-trustnet-different)
 - [Install](#install)
 - [Quick start](#quick-start)
@@ -74,9 +122,17 @@ All figures come from synthetic data. They are regression results, not evidence 
 **Requirements:** Python 3.11+, [Ollama](https://ollama.com) (optional — for embeddings)
 
 ```bash
-git clone https://github.com/piyush-1603/TrustNet.git
+git clone https://github.com/sps-exe/TrustNet.git
 cd TrustNet
 python3.11 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+On Windows (PowerShell):
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
@@ -140,7 +196,9 @@ Committed outputs of a real run (with the model) are in [`examples/`](examples/)
 | `fanout` | Three people, ten different PRs each: shows the text-independent behavior flag and the vouch override |
 | `ablation` | Same reworded campaign with the model off and on: shows what the model adds |
 | `lab` | Runs five synthetic attack scenarios (four defended, one failing control); prints naive vs defended decisions |
-| `report` | Writes one offline HTML file: a searchable explorer of projects, PR decisions with trust paths, campaigns and the lab fixtures |
+| `check --repo OWNER/NAME --author USER` | Judges a real GitHub user from a real repository's `.trustnet.json` |
+| `action` | The same inside GitHub Actions, posting the verdict as a pull request comment |
+| `report` | Writes one offline HTML file: the "Who's at the door?" game, then a searchable explorer of projects, PR decisions with trust paths, campaigns and the lab fixtures |
 
 ---
 
@@ -289,7 +347,7 @@ defeats the defense: a project the viewer trusts directly that turns malicious.
 ## Testing
 
 ```bash
-pytest -q          # 213 tests, no Ollama or internet needed
+pytest -q          # 221 tests, no Ollama or internet needed
 ```
 
 CI runs the same command on every pull request (Python 3.11). Tests cover the trust formulas and every decision
@@ -305,9 +363,8 @@ skipped when Ollama is not running. The proof that the real model was used is in
 
 - **Vouch-file adapter:** A Ghostty-style `+handle` / `-handle` flat-file format is
   sketched in the design but not implemented in the loader.
-- **A drawn trust graph and dark mode:** The HTML report is a searchable explorer (projects, PRs,
-  decisions with trust paths, campaigns, lab fixtures). It does not draw a node-link graph and has one
-  light theme.
+- **Every visitor on the map, and dark mode:** The map draws trust rings and paths for one example of each
+  kind of visitor, not for all 217 PRs (those are in the explorer below it). There is one light theme.
 - **Real open-source data:** All networks are simulated or hand-crafted, because no public source
   publishes trust links between projects. The loader reads plain files, so real data could be converted
   to them, but we have not done so.
@@ -317,8 +374,8 @@ skipped when Ollama is not running. The proof that the real model was used is in
   detected. Only one account hitting many projects, or near-identical text, is.
 - **Extra lab scenarios:** The lab covers four attacks plus one failing control. Additional
   scenarios (e.g. gradual reputation laundering) are not included.
-- **Live GitHub integration:** TrustNet reads files, not GitHub. A GitHub Action or webhook that
-  produces the input files is the natural next step; it was not built.
+- **Cross-GitHub text matching:** the GitHub check uses trust files, account age and how widely an account
+  is opening pull requests. It does not collect other repositories' pull request text.
 - **Calibrated thresholds:** All numbers in `policy.json` are our own defaults, tuned on our own
   simulation.
 
@@ -351,9 +408,11 @@ trustnet/             Python package
   lab.py              adversarial lab (naive vs defended, five scenarios)
   simulate.py         seeded network generator
   report.py           offline HTML report (searchable explorer)
+  door.py             the "Who's at the door?" game at the top of the report
+  github.py           the check on real repositories and pull request comments
   cli.py, __main__.py command-line interface (python -m trustnet)
 policy.json           every numeric threshold, with a hash printed in outputs
-tests/                213 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
+tests/                221 tests: trust, loaders, models, campaigns, similarity, advisory, ablation,
                       fanout, lab, simulate, report, CLI, and four hand-made fixture networks
 docs/
   PLAN.md             build plan, data contract, decision log
@@ -376,6 +435,9 @@ examples/             real pipeline input and output, committed from make_exampl
 | Anubhav Jaiswal | Similarity, campaign detection, adversarial lab |
 | Piyush Tharwani | Simulator, HTML report, CLI, examples |
 | Arnav Gupta | CI, docs, fixtures, submission |
+
+The hackathon repository is [piyush-1603/TrustNet](https://github.com/piyush-1603/TrustNet). This copy continues it
+with the browser demo and the GitHub check.
 
 **Model used:** `nomic-embed-text` (open-weight) via [Ollama](https://ollama.com).
 All trust decisions are deterministic rules; the model only provides a similarity score.
